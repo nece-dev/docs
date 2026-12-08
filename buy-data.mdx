@@ -33,8 +33,8 @@ curl -X POST https://api.onepanel.ng/api/v1/data/purchase \
 
 | Field | Required | Description |
 | --- | --- | --- |
-| `carrier` | Yes, unless you send `network_id` | `mtn` or `glo`. |
-| `network_id` | Alternative to `carrier` | `1` for MTN, `2` for Glo. `3` (Airtel) and `4` (9mobile) are not supported yet. |
+| `carrier` | Yes, unless you send `network_id` | `mtn`, `glo` or `airtel`. |
+| `network_id` | Alternative to `carrier` | `1` for MTN, `2` for Glo, `3` for Airtel. `4` (9mobile) is not supported yet. |
 | `plan_id` | Yes | The plan's `id` from the catalogue. |
 | `recipient` | Yes | The Nigerian number that receives the data. You can send it as `phone` instead. |
 | `reference` | Recommended | Your own unique ID for this purchase, up to 128 characters. Sending the same reference again never buys twice. You can also send it as `customer_reference` or `idempotency_key`. |
@@ -76,7 +76,7 @@ The data has been delivered. `tx_id` is our ID for the transaction, and the same
 }
 ```
 
-Nothing was delivered. When the failure came from MTN or Glo, `message` is **the carrier's own reply, word for word**, so you and your customer can see it was the provider that refused. When the cause was on our side (for example, none of your SIMs has enough airtime), the message says so. Your fee is refunded to your wallet.
+Nothing was delivered. When the failure came from MTN, Glo or Airtel, `message` is **the carrier's own reply, word for word**, so you and your customer can see it was the provider that refused. When the cause was on our side (for example, none of your SIMs has enough airtime), the message says so. Your fee is refunded to your wallet.
 
 <Tip>
   `ussd_fallback` is the USSD code the plan owner can dial on the SIM to buy the same plan by hand.

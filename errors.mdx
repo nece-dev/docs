@@ -29,4 +29,4 @@ Errors return a JSON object with a human-readable `message`:
 
 ## A purchase the carrier refused
 
-A purchase that MTN or Glo refuses returns `400` with a full purchase body (`success: false`, `status: "Failed"` and a `tx_id`), not just a `message`. The `message` is the carrier's own reply. See [Buy data](/buy-data).
+A purchase that MTN, Glo or Airtel refuses returns `400` with a full purchase body (`success: false`, `status: "Failed"` and a `tx_id`), not just a `message`. The `message` is the carrier's own reply. See [Buy data](/buy-data).

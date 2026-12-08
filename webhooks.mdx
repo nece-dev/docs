@@ -84,7 +84,7 @@ A data purchase did not go through. Nothing was delivered.
 
 ### A success can later be corrected
 
-For some carriers (currently Glo), the first answer only says the order was accepted. OnePanel then checks the order with the carrier, usually within seconds. If the carrier reports that the order failed, you get a `purchase.failed` for a purchase you were already told succeeded. At the same time the transaction changes to `Failed` and the platform fee is refunded to your wallet.
+For some carriers (currently Glo and Airtel), the first answer only says the order was accepted. OnePanel then checks the order with the carrier, usually within seconds. If the carrier reports that the order failed, you get a `purchase.failed` for a purchase you were already told succeeded. At the same time the transaction changes to `Failed` and the platform fee is refunded to your wallet.
 
 <Warning>
   Treat the **latest** event for a `tx_id` as the final result. Don't credit or deliver value to your customer on `purchase.success` alone if you can wait for the carrier's confirmation, and always handle a `purchase.failed` that follows a success.
@@ -96,7 +96,7 @@ For some carriers (currently Glo), the first answer only says the order was acce
 | --- | --- |
 | `tx_id` | OnePanel's transaction ID. Matches the `tx_id` returned by the purchase call. |
 | `reference` | The `reference` you sent, or `null` if you didn't send one. |
-| `carrier` | `mtn` or `glo`. |
+| `carrier` | `mtn`, `glo` or `airtel`. |
 | `plan_name` | The plan that was bought. |
 | `amount` | The plan price in naira. |
 | `recipient` | The number the data was for. |
