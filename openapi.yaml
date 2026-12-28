@@ -615,13 +615,13 @@ paths:
         - { name: product, in: query, required: false, description: Filter to countries with recent successful SMS delivery for this service., schema: { type: string, example: whatsapp } }
       responses:
         '200':
-          description: Available countries and operators.
+          description: Available countries with recent successful delivery for the selected service.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/VirtualNumberCountries' }
               example:
                 countries:
-                  - { id: usa, name: USA, operators: [virtual63, virtual28] }
+                  - { id: usa, name: USA }
   /virtual-numbers/products:
     get:
       operationId: listSmsNumberProducts
@@ -629,27 +629,18 @@ paths:
       tags: [Virtual Numbers]
       security: []
       parameters:
-        - { name: country, in: query, required: true, schema: { type: string, example: nigeria } }
-        - { name: operator, in: query, required: false, description: Omit for automatic selection by recent SMS success rate. You can specify an operator for direct API use., schema: { type: string, example: virtual63 } }
+        - { name: country, in: query, required: true, schema: { type: string, example: usa } }
       responses:
         '200':
-          description: Services with recent SMS success, selected operator, price, and availability. Prices and stock in this example are illustrative.
+          description: Available service quotes. OnePanel selects the network internally. The price in this example is illustrative.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/VirtualNumberProducts' }
               example:
-                country: usa
-                operator: auto
                 enabled: true
-                fx_source: live
-                fx_attribution: https://www.exchangerate-api.com
                 products:
                   - id: whatsapp
-                    operator: virtual63
-                    available: 20
-                    success_rate: 12.5
                     price_kobo: 316448
-                    price: '₦3164.48'
   /virtual-numbers/orders:
     get:
       operationId: listSmsNumberOrders
@@ -669,20 +660,14 @@ paths:
                   - id: SMS_11111111-2222-4333-8444-555555555555
                     reference: sms-order-123
                     country: usa
-                    operator: virtual63
                     product: whatsapp
                     phone: '+15550000000'
                     status: pending
-                    provider_status: PENDING
                     price_kobo: 316448
-                    price: '₦3164.48'
-                    pricing_mode: percentage
-                    flat_fee_kobo: 0
                     expires_at: '2026-12-28T12:15:00Z'
                     sms: []
                     error_reason: null
                     refunded: false
-                    mode: test
                     created_at: '2026-12-28T12:00:00Z'
                     updated_at: '2026-12-28T12:00:00Z'
     post:
@@ -698,10 +683,9 @@ paths:
           application/json:
             schema:
               type: object
-              required: [country, operator, product, reference, quoted_price_kobo]
+              required: [country, product, reference, quoted_price_kobo]
               properties:
                 country: { type: string, example: usa }
-                operator: { type: string, example: virtual63 }
                 product: { type: string, example: whatsapp }
                 reference: { type: string, example: sms-order-123 }
                 quoted_price_kobo: { type: integer, format: int64, example: 316448 }
@@ -715,20 +699,14 @@ paths:
                 id: SMS_11111111-2222-4333-8444-555555555555
                 reference: sms-order-123
                 country: usa
-                operator: virtual63
                 product: whatsapp
                 phone: '+15550000000'
                 status: pending
-                provider_status: PENDING
                 price_kobo: 316448
-                price: '₦3164.48'
-                pricing_mode: percentage
-                flat_fee_kobo: 0
                 expires_at: '2026-12-28T12:15:00Z'
                 sms: []
                 error_reason: null
                 refunded: false
-                mode: test
                 created_at: '2026-12-28T12:00:00Z'
                 updated_at: '2026-12-28T12:00:00Z'
         '402':
@@ -763,24 +741,17 @@ paths:
                 id: SMS_11111111-2222-4333-8444-555555555555
                 reference: sms-order-123
                 country: usa
-                operator: virtual63
                 product: whatsapp
                 phone: '+15550000000'
                 status: received
-                provider_status: RECEIVED
                 price_kobo: 316448
-                price: '₦3164.48'
-                pricing_mode: percentage
-                flat_fee_kobo: 0
                 expires_at: '2026-12-28T12:15:00Z'
                 sms:
-                  - id: 1
                     sender: OnePanel Test
                     text: Your test code is 123456
                     code: '123456'
                 error_reason: null
                 refunded: false
-                mode: test
                 created_at: '2026-12-28T12:00:00Z'
                 updated_at: '2026-12-28T12:01:00Z'
         '404':
@@ -809,20 +780,14 @@ paths:
                 id: SMS_11111111-2222-4333-8444-555555555555
                 reference: sms-order-123
                 country: usa
-                operator: virtual63
                 product: whatsapp
                 phone: '+15550000000'
                 status: canceled
-                provider_status: PENDING
                 price_kobo: 316448
-                price: '₦3164.48'
-                pricing_mode: percentage
-                flat_fee_kobo: 0
                 expires_at: '2026-12-28T12:15:00Z'
                 sms: []
                 error_reason: null
                 refunded: true
-                mode: test
                 created_at: '2026-12-28T12:00:00Z'
                 updated_at: '2026-12-28T12:02:00Z'
         '409':
@@ -851,24 +816,17 @@ paths:
                 id: SMS_11111111-2222-4333-8444-555555555555
                 reference: sms-order-123
                 country: usa
-                operator: virtual63
                 product: whatsapp
                 phone: '+15550000000'
                 status: finished
-                provider_status: RECEIVED
                 price_kobo: 316448
-                price: '₦3164.48'
-                pricing_mode: percentage
-                flat_fee_kobo: 0
                 expires_at: '2026-12-28T12:15:00Z'
                 sms:
-                  - id: 1
                     sender: OnePanel Test
                     text: Your test code is 123456
                     code: '123456'
                 error_reason: null
                 refunded: false
-                mode: test
                 created_at: '2026-12-28T12:00:00Z'
                 updated_at: '2026-12-28T12:03:00Z'
         '409':
@@ -912,32 +870,23 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, operators]
+            required: [id, name]
             properties:
               id: { type: string }
               name: { type: string }
-              operators: { type: array, items: { type: string } }
     VirtualNumberProducts:
       type: object
-      required: [country, operator, enabled, fx_source, fx_attribution, products]
+      required: [enabled, products]
       properties:
-        country: { type: string }
-        operator: { type: string, description: "Requested operator, or auto when OnePanel selects one." }
         enabled: { type: boolean }
-        fx_source: { type: string, enum: [live, cached, manual] }
-        fx_attribution: { type: string, format: uri }
         products:
           type: array
           items:
             type: object
-            required: [id, operator, available, success_rate, price_kobo, price]
+            required: [id, price_kobo]
             properties:
               id: { type: string, description: Verification service to send as product when buying. }
-              operator: { type: string, description: Selected operator to send when buying. }
-              available: { type: integer, format: int64 }
-              success_rate: { type: number, format: double, description: Provider's recent SMS success percentage. }
               price_kobo: { type: integer, format: int64, description: Current quote to send when buying. }
-              price: { type: string }
     VirtualNumberOrderList:
       type: object
       required: [orders]
@@ -947,34 +896,27 @@ components:
           items: { $ref: '#/components/schemas/VirtualNumberOrder' }
     VirtualNumberOrder:
       type: object
-      required: [id, reference, country, operator, product, phone, status, provider_status, price_kobo, price, pricing_mode, flat_fee_kobo, expires_at, sms, error_reason, refunded, mode, created_at, updated_at]
+      required: [id, reference, country, product, phone, status, price_kobo, expires_at, sms, error_reason, refunded, created_at, updated_at]
       properties:
         id: { type: string, description: OnePanel order ID. }
         reference: { type: string, description: Your idempotency reference. }
         country: { type: string }
-        operator: { type: string }
         product: { type: string, description: Verification service. }
         phone: { type: string, nullable: true, description: Allocated number. Null if allocation failed or needs review. }
         status: { type: string, enum: [provisioning, pending, received, review, failed, canceled, expired, banned, finished] }
-        provider_status: { type: string, nullable: true, description: Last provider status recorded; may lag the final OnePanel status. }
         price_kobo: { type: integer, format: int64 }
-        price: { type: string, description: Formatted NGN amount. }
-        pricing_mode: { type: string, enum: [percentage, flat_fee] }
-        flat_fee_kobo: { type: integer, format: int64 }
         expires_at: { type: string, format: date-time, nullable: true }
         sms:
           type: array
           items:
             type: object
-            additionalProperties: true
+            additionalProperties: false
             properties:
-              id: { type: integer }
-              sender: { type: string }
+              sender: { type: string, nullable: true }
               text: { type: string }
-              code: { type: string }
+              code: { type: string, nullable: true }
         error_reason: { type: string, nullable: true }
         refunded: { type: boolean }
-        mode: { type: string, enum: [live, test] }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
     Network:
