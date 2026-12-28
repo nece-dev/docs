@@ -7,7 +7,7 @@ Travel eSIMs give your customer mobile internet access. OnePanel does not provid
 
 ## Browse plans
 
-Call `GET /esims/catalog?country=NG`. The `countries` list contains available destinations. Select a country ID, then show its `plans`. The catalog includes plans with a fixed data allowance, such as 3GB for 30 days, and daily allowance plans sold for one day at a time. For a daily plan, `data_bytes` is the daily high-speed allowance and `fup_policy` describes any reduced speed afterward. Each plan's `has_sms` is `true` when eSIM Access marks SMS as supported. Some plans support delivery through the provider API only; `has_sms` does not promise a phone SMS inbox, a phone number, or verification SMS through OnePanel. The catalog uses the provider's current account pricing. Until the administrator configures eSIM Access credentials, it returns empty lists with `enabled: false`.
+Call `GET /esims/catalog?country=NG`. The `countries` list contains available destinations. Select a country ID, then show its `plans`. The catalog includes plans with a fixed data allowance, such as 3GB for 30 days, and daily allowance plans sold for one day at a time. For a daily plan, `data_bytes` is the daily high-speed allowance; `fup_policy` appears only when the plan has a reduced-speed policy. Each plan's `has_sms` is `true` when eSIM Access marks SMS as supported. Some plans support delivery through the provider API only; `has_sms` does not promise a phone SMS inbox, a phone number, or verification SMS through OnePanel. The catalog uses the provider's current account pricing. Until the administrator configures eSIM Access credentials, it returns empty lists with `enabled: false`.
 
 ```json
 {
@@ -20,7 +20,6 @@ Call `GET /esims/catalog?country=NG`. The `countries` list contains available de
     "data_bytes": 3221225472,
     "duration_days": 30,
     "daily": false,
-    "fup_policy": null,
     "has_sms": true,
     "price_ngn": 12500.00,
     "activation": "first_connection"
@@ -48,18 +47,9 @@ The price above is an example. Copy `price_ngn` from the current catalog. OnePan
 {
   "id": "ES_example_order_001",
   "reference": "trip-2026-001",
-  "country": "NG",
-  "plan_id": "NG_3_30",
   "plan_name": "Nigeria 3GB 30Days",
-  "data_bytes": 3221225472,
-  "duration_days": 30,
   "status": "provisioning",
-  "iccid": null,
-  "qr_code_url": null,
-  "activation_code": null,
-  "data_used_bytes": 0,
   "price_ngn": 12500.00,
-  "error_reason": null,
   "refunded": false,
   "created_at": "2026-12-28T12:00:00Z",
   "updated_at": "2026-12-28T12:00:00Z"
@@ -76,25 +66,19 @@ A ready order from `GET /esims/orders/{id}` looks like this:
 {
   "id": "ES_example_order_001",
   "reference": "trip-2026-001",
-  "country": "NG",
-  "plan_id": "NG_3_30",
   "plan_name": "Nigeria 3GB 30Days",
-  "data_bytes": 3221225472,
-  "duration_days": 30,
   "status": "ready",
   "iccid": "89852240810733629810",
   "qr_code_url": "https://p.qrsim.net/example.png",
-  "activation_code": null,
   "data_used_bytes": 0,
   "price_ngn": 12500.00,
-  "error_reason": null,
   "refunded": false,
   "created_at": "2026-12-28T12:00:00Z",
   "updated_at": "2026-12-28T12:01:00Z"
 }
 ```
 
-The list response contains compact order summaries. Use `GET /esims/orders/{id}` for installation details, data use, or an error reason:
+The list response contains compact order summaries. Use `GET /esims/orders/{id}` for installation details, data use, or an error reason. Installation fields appear only when the order is ready or active; `error_reason` appears only for a failed order or one needing review.
 
 ```json
 {
@@ -116,6 +100,19 @@ When status becomes `ready`, give the customer `qr_code_url` and installation in
 
 To cancel an uninstalled eSIM, call `POST /esims/orders/{id}/cancel`. A confirmed provider cancellation returns the charge to your wallet. Once the eSIM is installed or active, this cancellation path is unavailable.
 
-Cancellation returns the full order with `"status": "canceled"`, `"refunded": true`, and `"error_reason": "Unused eSIM canceled and refunded"`.
+Cancellation returns the order status and refund confirmation without obsolete installation details:
+
+```json
+{
+  "id": "ES_example_order_001",
+  "reference": "trip-2026-001",
+  "plan_name": "Nigeria 3GB 30Days",
+  "status": "canceled",
+  "price_ngn": 12500.00,
+  "refunded": true,
+  "created_at": "2026-12-28T12:00:00Z",
+  "updated_at": "2026-12-28T12:05:00Z"
+}
+```
 
 Test mode uses the test wallet and creates a simulated order. It never orders an eSIM from the provider and provides no usable QR code.

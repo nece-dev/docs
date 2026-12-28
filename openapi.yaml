@@ -625,14 +625,14 @@ paths:
                         data_bytes: { type: integer, format: int64 }
                         duration_days: { type: integer }
                         daily: { type: boolean }
-                        fup_policy: { type: string, nullable: true }
+                        fup_policy: { type: string, description: Present when the plan has a reduced-speed policy. }
                         has_sms: { type: boolean, description: 'Whether the provider marks SMS as supported. Delivery may be API-only; this does not promise a phone SMS inbox or number.' }
                         price_ngn: { type: number, format: double }
                         activation: { type: string, enum: [first_connection, installation_or_purchase] }
               example:
                 enabled: true
                 countries: [{ id: NG, name: Nigeria }]
-                plans: [{ id: NG_3_30, name: Nigeria 3GB 30Days, country: NG, data_bytes: 3221225472, duration_days: 30, daily: false, fup_policy: null, has_sms: true, price_ngn: 12500.00, activation: first_connection }]
+                plans: [{ id: NG_3_30, name: Nigeria 3GB 30Days, country: NG, data_bytes: 3221225472, duration_days: 30, daily: false, has_sms: true, price_ngn: 12500.00, activation: first_connection }]
   /esims/orders:
     get:
       operationId: listTravelEsimOrders
@@ -683,8 +683,8 @@ paths:
           description: Order created, or prior order returned for a repeated reference.
           content:
             application/json:
-              schema: { type: object }
-              example: { id: ES_example_order_001, reference: trip-2026-001, country: NG, plan_id: NG_3_30, plan_name: Nigeria 3GB 30Days, data_bytes: 3221225472, duration_days: 30, status: provisioning, iccid: null, qr_code_url: null, activation_code: null, data_used_bytes: 0, price_ngn: 12500.00, error_reason: null, refunded: false }
+              schema: { $ref: '#/components/schemas/TravelEsimOrder' }
+              example: { id: ES_example_order_001, reference: trip-2026-001, plan_name: Nigeria 3GB 30Days, status: provisioning, price_ngn: 12500.00, refunded: false, created_at: '2026-12-28T12:00:00Z', updated_at: '2026-12-28T12:00:00Z' }
         '409': { description: Price changed; refresh the catalog. }
   /esims/orders/{id}:
     get:
@@ -699,8 +699,8 @@ paths:
           description: Order status and installation details when allocated.
           content:
             application/json:
-              schema: { type: object }
-              example: { id: ES_example_order_001, reference: trip-2026-001, country: NG, plan_id: NG_3_30, plan_name: Nigeria 3GB 30Days, data_bytes: 3221225472, duration_days: 30, status: ready, iccid: '89852240810733629810', qr_code_url: 'https://p.qrsim.net/example.png', activation_code: null, data_used_bytes: 0, price_ngn: 12500.00, error_reason: null, refunded: false }
+              schema: { $ref: '#/components/schemas/TravelEsimOrder' }
+              example: { id: ES_example_order_001, reference: trip-2026-001, plan_name: Nigeria 3GB 30Days, status: ready, iccid: '89852240810733629810', qr_code_url: 'https://p.qrsim.net/example.png', data_used_bytes: 0, price_ngn: 12500.00, refunded: false, created_at: '2026-12-28T12:00:00Z', updated_at: '2026-12-28T12:01:00Z' }
   /esims/orders/{id}/cancel:
     post:
       operationId: cancelTravelEsimOrder
@@ -714,8 +714,8 @@ paths:
           description: Confirmed cancellation and wallet refund.
           content:
             application/json:
-              schema: { type: object }
-              example: { id: ES_example_order_001, reference: trip-2026-001, country: NG, plan_id: NG_3_30, plan_name: Nigeria 3GB 30Days, data_bytes: 3221225472, duration_days: 30, status: canceled, iccid: '89852240810733629810', qr_code_url: 'https://p.qrsim.net/example.png', activation_code: null, data_used_bytes: 0, price_ngn: 12500.00, error_reason: Unused eSIM canceled and refunded, refunded: true, created_at: '2026-12-28T12:00:00Z', updated_at: '2026-12-28T12:05:00Z' }
+              schema: { $ref: '#/components/schemas/TravelEsimOrder' }
+              example: { id: ES_example_order_001, reference: trip-2026-001, plan_name: Nigeria 3GB 30Days, status: canceled, price_ngn: 12500.00, refunded: true, created_at: '2026-12-28T12:00:00Z', updated_at: '2026-12-28T12:05:00Z' }
         '409': { description: 'The eSIM is already installed, active, or not ready to cancel.' }
   /virtual-numbers/services:
     get:
@@ -978,6 +978,23 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    TravelEsimOrder:
+      type: object
+      required: [id, reference, plan_name, status, price_ngn, refunded, created_at, updated_at]
+      properties:
+        id: { type: string, description: OnePanel order ID. }
+        reference: { type: string, description: Your purchase reference. }
+        plan_name: { type: string }
+        status: { type: string, enum: [provisioning, ready, active, used_up, expired, review, failed, canceled, revoked, suspended] }
+        price_ngn: { type: number, format: double }
+        refunded: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time, description: Use with status to discard stale webhook updates. }
+        iccid: { type: string, description: Present when the eSIM is ready or active. }
+        qr_code_url: { type: string, format: uri, description: Present when the eSIM is ready or active and a QR code is available. }
+        activation_code: { type: string, description: Present when the eSIM is ready or active and a manual installation code is available. }
+        data_used_bytes: { type: integer, format: int64, description: Present for allocated or previously used eSIMs. }
+        error_reason: { type: string, description: Present only for failed orders or orders needing review. }
     VirtualNumberServices:
       type: object
       required: [services]
