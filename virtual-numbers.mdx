@@ -3,7 +3,7 @@ title: Virtual numbers
 description: Buy temporary virtual numbers and read verification SMS messages.
 ---
 
-OnePanel offers temporary virtual numbers for receiving verification SMS from a selected service. Choose a service first, then a country with recent successful SMS delivery for that service. OnePanel selects the network internally based on recent SMS success and stock. The number works for the selected service during the order window. Rental numbers are not available yet.
+OnePanel offers temporary virtual numbers for receiving verification SMS from a selected service. Choose a service first, then a country with available numbers for that service. OnePanel uses the configured provider. With 5SIM, it selects a network using recent SMS success and stock. The number works for the selected service during the order window. Rental numbers are not available yet.
 
 Use the `/virtual-numbers` API paths below. The older `/sms-numbers` paths remain available for existing integrations.
 
@@ -12,11 +12,11 @@ The dashboard has a purchase page and a separate transaction history for virtual
 ## Browse and price
 
 1. Call `GET /virtual-numbers/services` to list services.
-2. Call `GET /virtual-numbers/countries?product=whatsapp` to list countries with recent successful deliveries for that service.
+2. Call `GET /virtual-numbers/countries?product={service_id}` to list countries with available numbers for that service.
 3. Call `GET /virtual-numbers/products?country=usa` to get the selected service's quote. Each product includes its service `id` and `price_ngn`.
 4. Use the product's `id` and `price_ngn` when buying. OnePanel chooses the network. Prices can change. Refresh the catalog if checkout returns `409`.
 
-The order price uses the current exchange rate and the admin's selected service fee method: a percentage markup or a fixed NGN fee added to the converted 5SIM price. The dashboard shows whether checkout is enabled. Live currency rates are provided by [ExchangeRate-API](https://www.exchangerate-api.com); an administrator can switch to a manual rate.
+The order price uses the current exchange rate and the admin's selected service fee method: a percentage markup or a fixed NGN fee added to the converted provider price. The dashboard shows whether checkout is enabled. Live currency rates are provided by [ExchangeRate-API](https://www.exchangerate-api.com); an administrator can switch to a manual rate. Service and country IDs can change when the provider changes, so always use the current catalog response.
 
 ## Buy a number
 
@@ -31,14 +31,14 @@ Send an API key or dashboard session with `POST /virtual-numbers/orders`:
 }
 ```
 
-The price above is an example. Always use the `price_ngn` returned by your current catalog request. Use a unique `reference` for each purchase. Repeating it returns the same OnePanel order. The response contains the order ID, temporary phone number, expiry time, status, and charged price. The full price is taken from your OnePanel wallet. You must also have enough funds in the provider account for the live order to be allocated.
+The price above is an example. Always use the service and country IDs and `price_ngn` returned by your current catalog request. Use a unique `reference` for each purchase. Repeating it returns the same OnePanel order. The response contains the order ID, temporary phone number, expiry time when provided, status, and charged price. The full price is taken from your OnePanel wallet. You must also have enough funds in the provider account for the live order to be allocated.
 
-If the provider's response is uncertain, the order has status `review`. The wallet charge remains held while support checks whether 5SIM allocated a number. Do not create another order with a new reference until this is resolved.
+If the provider's response is uncertain, the order has status `review`. The wallet charge remains held while support checks whether the provider allocated a number. Do not create another order with a new reference until this is resolved.
 
 ## Receive SMS and close the order
 
-Call `GET /virtual-numbers/orders/{id}` to refresh the provider status and retrieve SMS messages. `GET /virtual-numbers/orders` lists your latest 100 orders. OnePanel also checks active orders in the background.
+Call `GET /virtual-numbers/orders/{id}` to refresh the provider status and retrieve SMS messages. `GET /virtual-numbers/orders` lists your latest 100 orders. OnePanel checks active orders every 10 seconds and sends signed [webhooks](/webhooks) to your configured endpoints when an order changes or an SMS arrives.
 
-When an SMS arrives, status becomes `received` and each message includes its sender, text, and code when available. The order remains `pending` until a message is available. The dashboard shows messages in the current order panel and the transaction details. Both views have **Refresh SMS**. Call `POST /virtual-numbers/orders/{id}/finish` after using the code. You can call `POST /virtual-numbers/orders/{id}/cancel` while no SMS has been returned. A confirmed cancellation returns the charge to your wallet. An expired order with no SMS is refunded when the provider confirms expiry.
+When an SMS arrives, status becomes `received` and each message includes its sender, text, and code when available. Bee SMS provides the code only, so `sender` is null and `text` is empty for those orders. The order remains `pending` until a message is available. The dashboard shows messages in the current order panel and the transaction details. Both views have **Refresh SMS**. Call `POST /virtual-numbers/orders/{id}/finish` after using the code. You can call `POST /virtual-numbers/orders/{id}/cancel` while no SMS has been returned. A confirmed cancellation returns the charge to your wallet. An expired order with no SMS is refunded when the provider confirms expiry.
 
-Test mode simulates a number and an SMS code. It uses your test wallet and never buys from 5SIM.
+Test mode simulates a number and an SMS code. It uses your test wallet and never buys from a provider.

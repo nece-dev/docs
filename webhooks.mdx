@@ -1,9 +1,9 @@
 ---
 title: Webhooks
-description: Get a signed call to your server when a purchase or airtime transfer finishes.
+description: Get signed calls to your server for purchases, virtual numbers, and airtime transfers.
 ---
 
-A webhook is a call OnePanel makes to your server when something finishes, so you don't have to keep asking. Every purchase triggers one when it succeeds or fails.
+A webhook is a call OnePanel makes to your server when an order changes, so you don't have to keep asking. Data purchases trigger one when they succeed or fail. Virtual numbers trigger an event when an SMS arrives.
 
 ## Set up an endpoint
 
@@ -107,6 +107,39 @@ For some carriers (currently Glo and Airtel), the first answer only says the ord
 
 If you use [airtime for cash](/airtime-cash), you also get `airtime_cash.transfer.success`, `airtime_cash.transfer.failed` and `sim.reauth_required`. Their payloads are described on that page.
 
+### Virtual number events
+
+Virtual number orders use the same webhook endpoints and signing secrets. OnePanel checks active orders every 10 seconds. It also checks an order when you call `GET /virtual-numbers/orders/{id}`.
+
+- `virtual_number.order.updated` is sent when an order is created or its status changes, including failure, cancellation, expiry, and completion.
+- `virtual_number.sms.received` is sent when a verification SMS arrives. Its `data.sms` array contains the code. Bee SMS provides only the code, so its `sender` is `null` and `text` is empty.
+
+Both events use the public [virtual number order](/virtual-numbers) response as `data`. Provider names, operator details, and raw provider replies are not included.
+
+```json
+{
+  "event": "virtual_number.sms.received",
+  "data": {
+    "id": "SMS_11111111-2222-4333-8444-555555555555",
+    "reference": "your-unique-order-123",
+    "country": "usa",
+    "product": "whatsapp",
+    "phone": "+15550000000",
+    "status": "received",
+    "price_ngn": 3164.48,
+    "expires_at": null,
+    "sms": [{ "sender": null, "text": "", "code": "123456" }],
+    "error_reason": null,
+    "refunded": false,
+    "created_at": "2026-12-28T12:00:00Z",
+    "updated_at": "2026-12-28T12:01:00Z"
+  },
+  "timestamp": "2026-12-28T12:01:00Z"
+}
+```
+
+Delivery starts after OnePanel detects the change. It depends on the provider response time and your endpoint's response time, so 10 seconds is the check interval, not a delivery guarantee. Events can be retried or arrive out of order. Use `data.id`, `data.status`, and `data.updated_at` to handle duplicates and stale updates.
+
 ## Verify the signature
 
 Anyone can post to your URL, so check every call before you trust it. The signature is an HMAC-SHA256 of the **raw request body**, using your endpoint's signing secret as the key, written as hex and prefixed with `sha256=`.
@@ -167,7 +200,7 @@ If your server doesn't answer, times out, or replies with `5xx`, `408` or `429`,
 A `4xx` reply (other than 408 and 429) is treated as your server rejecting the event, so it is not retried. Pending retries survive our restarts and deployments.
 
 <Note>
-  Because of retries and refires, **the same event can reach you more than once**, and events can arrive out of order. Make your handler idempotent. Use `data.tx_id` together with `event` to spot a repeat.
+  Because of retries and refires, **the same event can reach you more than once**, and events can arrive out of order. Make your handler idempotent. For data purchases, use `data.tx_id` with `event`. For virtual numbers, use `data.id`, `data.status`, and `data.updated_at`.
 </Note>
 
 ## See what was sent, and send it again

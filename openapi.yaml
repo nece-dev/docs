@@ -733,7 +733,7 @@ paths:
         - { name: id, in: path, required: true, schema: { type: string } }
       responses:
         '200':
-          description: Current order and received SMS. This example uses test mode.
+          description: Current order and received SMS. Active orders are checked every 10 seconds and changes are sent to configured webhook endpoints. This example uses test mode.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/VirtualNumberOrder' }
