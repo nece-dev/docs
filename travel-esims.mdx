@@ -1,0 +1,108 @@
+---
+title: Travel eSIMs
+description: Buy mobile data eSIMs for travel and receive installation details.
+---
+
+Travel eSIMs give your customer mobile internet access. They do not provide a phone number or verification SMS. Prices in the OnePanel API are in **naira**. The administrator can set a percentage markup or add a fixed naira amount to the converted provider cost.
+
+## Browse plans
+
+Call `GET /esims/catalog?country=NG`. The `countries` list contains available destinations. Select a country ID, then show its `plans`. The catalog includes data-only plans with a fixed allowance, such as 3GB for 30 days, and daily allowance plans sold for one day at a time. For a daily plan, `data_bytes` is the daily high-speed allowance and `fup_policy` describes any reduced speed afterward. The catalog uses the provider's current account pricing. Until the administrator configures eSIM Access credentials, it returns empty lists with `enabled: false`.
+
+```json
+{
+  "enabled": true,
+  "countries": [{ "id": "NG", "name": "Nigeria" }],
+  "plans": [{
+    "id": "NG_3_30",
+    "name": "Nigeria 3GB 30Days",
+    "country": "NG",
+    "destination": "Nigeria",
+    "data_bytes": 3221225472,
+    "data": "3.00 GB",
+    "duration_days": 30,
+    "daily": false,
+    "fup_policy": null,
+    "price_ngn": 12500.00,
+    "activation": "first_connection"
+  }],
+  "fx_source": "live",
+  "fx_attribution": "https://www.exchangerate-api.com"
+}
+```
+
+The sample price is illustrative. Always use the current price returned by the API. A catalog quote is not a reservation. If checkout returns `409`, refresh the catalog before buying.
+
+## Buy a plan
+
+Send your API key or dashboard session with `POST /esims/orders`. Supply a unique `reference` for each purchase. Reusing a reference returns the original order.
+
+```json
+{
+  "plan_id": "NG_3_30",
+  "quoted_price_ngn": 12500.00,
+  "reference": "trip-2026-001"
+}
+```
+
+The price above is an example. Copy `price_ngn` from the current catalog. OnePanel charges your wallet, then requests the eSIM from the provider. The initial status may be `provisioning`; allocation usually completes shortly afterward. A provider decline refunds the wallet. An uncertain provider response sets `review` and holds the charge for support reconciliation.
+
+```json
+{
+  "id": "ES_example_order_001",
+  "reference": "trip-2026-001",
+  "country": "NG",
+  "plan_id": "NG_3_30",
+  "plan_name": "Nigeria 3GB 30Days",
+  "data_bytes": 3221225472,
+  "duration_days": 30,
+  "status": "provisioning",
+  "iccid": null,
+  "qr_code_url": null,
+  "activation_code": null,
+  "data_used_bytes": 0,
+  "price_ngn": 12500.00,
+  "error_reason": null,
+  "refunded": false,
+  "created_at": "2026-12-28T12:00:00Z",
+  "updated_at": "2026-12-28T12:00:00Z"
+}
+```
+
+## Track and install
+
+Call `GET /esims/orders/{id}` to refresh status and retrieve the installation QR code. `GET /esims/orders` lists your 100 most recent orders. OnePanel also checks active orders every 30 seconds and sends `esim.order.updated` to your configured [webhook endpoints](/webhooks) when status or data use changes.
+
+A ready order from `GET /esims/orders/{id}` looks like this:
+
+```json
+{
+  "id": "ES_example_order_001",
+  "reference": "trip-2026-001",
+  "country": "NG",
+  "plan_id": "NG_3_30",
+  "plan_name": "Nigeria 3GB 30Days",
+  "data_bytes": 3221225472,
+  "duration_days": 30,
+  "status": "ready",
+  "iccid": "89852240810733629810",
+  "qr_code_url": "https://p.qrsim.net/example.png",
+  "activation_code": null,
+  "data_used_bytes": 0,
+  "price_ngn": 12500.00,
+  "error_reason": null,
+  "refunded": false,
+  "created_at": "2026-12-28T12:00:00Z",
+  "updated_at": "2026-12-28T12:01:00Z"
+}
+```
+
+The list response wraps the same order objects in an `orders` array. For example: `{"orders": [{"id": "ES_example_order_001", "status": "ready", "price_ngn": 12500.00}]}`. Each real array item includes every field shown above.
+
+When status becomes `ready`, give the customer `qr_code_url` and installation instructions. They need an eSIM-compatible, unlocked phone and an internet connection to install. Some plans begin on first network connection; others begin on installation or purchase. Check each plan's `activation` field before buying.
+
+To cancel an uninstalled eSIM, call `POST /esims/orders/{id}/cancel`. A confirmed provider cancellation returns the charge to your wallet. Once the eSIM is installed or active, this cancellation path is unavailable.
+
+Cancellation returns the full order with `"status": "canceled"`, `"refunded": true`, and `"error_reason": "Unused eSIM canceled and refunded"`.
+
+Test mode uses the test wallet and creates a simulated order. It never orders an eSIM from the provider and provides no usable QR code.

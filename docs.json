@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "OnePanel API",
-  "description": "OnePanel API documentation for data vending and virtual numbers.",
+  "description": "OnePanel API documentation for data vending, travel eSIMs, and virtual numbers.",
   "colors": {
     "primary": "#00A878",
     "light": "#00A878",
@@ -16,7 +16,7 @@
         "groups": [
           {
             "group": "Start here",
-            "pages": ["index", "quickstart", "authentication", "testing", "buy-data", "virtual-numbers", "webhooks", "airtime-cash", "errors"]
+            "pages": ["index", "quickstart", "authentication", "testing", "buy-data", "travel-esims", "virtual-numbers", "webhooks", "airtime-cash", "errors"]
           },
           {
             "group": "API reference",

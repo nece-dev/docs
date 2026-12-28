@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: OnePanel API
   version: 1.0.0
-  description: API for OnePanel data vending, virtual numbers, and transaction management.
+  description: API for OnePanel data vending, travel eSIMs, virtual numbers, and transaction management.
 servers:
   - url: https://api.onepanel.ng/api/v1
     description: Production
@@ -13,6 +13,7 @@ tags:
   - name: Account
   - name: Airtime Cash
   - name: Virtual Numbers
+  - name: Travel eSIMs
   - name: Sandbox
 paths:
   /networks:
@@ -589,6 +590,99 @@ paths:
       security:
         - ApiKeyAuth: []
         - BearerAuth: []
+  /esims/catalog:
+    get:
+      operationId: listTravelEsimPlans
+      summary: List travel eSIM destinations and naira plan quotes
+      tags: [Travel eSIMs]
+      security: []
+      parameters:
+        - { name: country, in: query, required: false, schema: { type: string, example: NG } }
+      responses:
+        '200':
+          description: Live quotes and available destinations. Prices may change before purchase.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled: { type: boolean }
+                  countries: { type: array, items: { type: object } }
+                  plans: { type: array, items: { type: object } }
+              example:
+                enabled: true
+                countries: [{ id: NG, name: Nigeria }]
+                plans: [{ id: NG_3_30, name: Nigeria 3GB 30Days, country: NG, data: '3.00 GB', data_bytes: 3221225472, duration_days: 30, daily: false, fup_policy: null, price_ngn: 12500.00, activation: first_connection }]
+  /esims/orders:
+    get:
+      operationId: listTravelEsimOrders
+      summary: List your latest travel eSIM orders
+      tags: [Travel eSIMs]
+      security: [{ ApiKeyAuth: [] }, { BearerAuth: [] }]
+      responses:
+        '200':
+          description: Latest 100 orders in the current mode.
+          content:
+            application/json:
+              schema: { type: object, properties: { orders: { type: array, items: { type: object } } } }
+              example:
+                orders:
+                  - { id: ES_example_order_001, reference: trip-2026-001, country: NG, plan_id: NG_3_30, plan_name: Nigeria 3GB 30Days, data_bytes: 3221225472, duration_days: 30, status: ready, iccid: '89852240810733629810', qr_code_url: 'https://p.qrsim.net/example.png', activation_code: null, data_used_bytes: 0, price_ngn: 12500.00, error_reason: null, refunded: false, created_at: '2026-12-28T12:00:00Z', updated_at: '2026-12-28T12:01:00Z' }
+    post:
+      operationId: buyTravelEsim
+      summary: Buy a travel data eSIM
+      tags: [Travel eSIMs]
+      security: [{ ApiKeyAuth: [] }, { BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan_id, quoted_price_ngn, reference]
+              properties:
+                plan_id: { type: string, example: NG_3_30 }
+                quoted_price_ngn: { type: number, example: 12500.00 }
+                reference: { type: string, example: trip-2026-001 }
+      responses:
+        '200':
+          description: Order created, or prior order returned for a repeated reference.
+          content:
+            application/json:
+              schema: { type: object }
+              example: { id: ES_example_order_001, reference: trip-2026-001, country: NG, plan_id: NG_3_30, plan_name: Nigeria 3GB 30Days, data_bytes: 3221225472, duration_days: 30, status: provisioning, iccid: null, qr_code_url: null, activation_code: null, data_used_bytes: 0, price_ngn: 12500.00, error_reason: null, refunded: false }
+        '409': { description: Price changed; refresh the catalog. }
+  /esims/orders/{id}:
+    get:
+      operationId: getTravelEsimOrder
+      summary: Refresh and retrieve a travel eSIM order
+      tags: [Travel eSIMs]
+      security: [{ ApiKeyAuth: [] }, { BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Order status and installation details when allocated.
+          content:
+            application/json:
+              schema: { type: object }
+              example: { id: ES_example_order_001, reference: trip-2026-001, country: NG, plan_id: NG_3_30, plan_name: Nigeria 3GB 30Days, data_bytes: 3221225472, duration_days: 30, status: ready, iccid: '89852240810733629810', qr_code_url: 'https://p.qrsim.net/example.png', activation_code: null, data_used_bytes: 0, price_ngn: 12500.00, error_reason: null, refunded: false }
+  /esims/orders/{id}/cancel:
+    post:
+      operationId: cancelTravelEsimOrder
+      summary: Cancel an unused travel eSIM and refund its charge
+      tags: [Travel eSIMs]
+      security: [{ ApiKeyAuth: [] }, { BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Confirmed cancellation and wallet refund.
+          content:
+            application/json:
+              schema: { type: object }
+              example: { id: ES_example_order_001, reference: trip-2026-001, country: NG, plan_id: NG_3_30, plan_name: Nigeria 3GB 30Days, data_bytes: 3221225472, duration_days: 30, status: canceled, iccid: '89852240810733629810', qr_code_url: 'https://p.qrsim.net/example.png', activation_code: null, data_used_bytes: 0, price_ngn: 12500.00, error_reason: Unused eSIM canceled and refunded, refunded: true, created_at: '2026-12-28T12:00:00Z', updated_at: '2026-12-28T12:05:00Z' }
+        '409': { description: The eSIM is already installed, active, or not ready to cancel. }
   /virtual-numbers/services:
     get:
       operationId: listSmsNumberServices

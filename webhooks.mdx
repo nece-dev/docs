@@ -1,6 +1,6 @@
 ---
 title: Webhooks
-description: Get signed calls to your server for purchases, virtual numbers, and airtime transfers.
+description: Get signed calls to your server for purchases, travel eSIMs, virtual numbers, and airtime transfers.
 ---
 
 A webhook is a call OnePanel makes to your server when an order changes, so you don't have to keep asking. Data purchases trigger one when they succeed or fail. Virtual numbers trigger an event when an SMS arrives.
@@ -139,6 +139,36 @@ Both events use the public [virtual number order](/virtual-numbers) response as 
 ```
 
 Delivery starts after OnePanel detects the change. It depends on the provider response time and your endpoint's response time, so 10 seconds is the check interval, not a delivery guarantee. Events can be retried or arrive out of order. Use `data.id`, `data.status`, and `data.updated_at` to handle duplicates and stale updates.
+
+### Travel eSIM events
+
+`esim.order.updated` is sent when a travel eSIM order is created or its status or recorded data use changes. Its `data` is the [travel eSIM order](/travel-esims) response. An order may move from `provisioning` to `ready`, then `active`. Usage information can lag behind network activity.
+
+```json
+{
+  "event": "esim.order.updated",
+  "data": {
+    "id": "ES_example_order_001",
+    "reference": "trip-2026-001",
+    "country": "NG",
+    "plan_id": "NG_3_30",
+    "plan_name": "Nigeria 3GB 30Days",
+    "data_bytes": 3221225472,
+    "duration_days": 30,
+    "status": "ready",
+    "iccid": "89852240810733629810",
+    "qr_code_url": "https://p.qrsim.net/example.png",
+    "activation_code": null,
+    "data_used_bytes": 0,
+    "price_ngn": 12500.00,
+    "error_reason": null,
+    "refunded": false,
+    "created_at": "2026-12-28T12:00:00Z",
+    "updated_at": "2026-12-28T12:01:00Z"
+  },
+  "timestamp": "2026-12-28T12:01:00Z"
+}
+```
 
 ## Verify the signature
 
