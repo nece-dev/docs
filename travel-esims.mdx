@@ -3,11 +3,11 @@ title: Travel eSIMs
 description: Buy mobile data eSIMs for travel and receive installation details.
 ---
 
-Travel eSIMs give your customer mobile internet access. They do not provide a phone number or verification SMS. Prices in the OnePanel API are in **naira**. The administrator can set a percentage markup or add a fixed naira amount to the converted provider cost.
+Travel eSIMs give your customer mobile internet access. OnePanel does not provide a phone number or verification SMS for these plans. Prices in the OnePanel API are in **naira**. The administrator can set a percentage markup or add a fixed naira amount to the converted provider cost.
 
 ## Browse plans
 
-Call `GET /esims/catalog?country=NG`. The `countries` list contains available destinations. Select a country ID, then show its `plans`. The catalog includes data-only plans with a fixed allowance, such as 3GB for 30 days, and daily allowance plans sold for one day at a time. For a daily plan, `data_bytes` is the daily high-speed allowance and `fup_policy` describes any reduced speed afterward. The catalog uses the provider's current account pricing. Until the administrator configures eSIM Access credentials, it returns empty lists with `enabled: false`.
+Call `GET /esims/catalog?country=NG`. The `countries` list contains available destinations. Select a country ID, then show its `plans`. The catalog includes plans with a fixed data allowance, such as 3GB for 30 days, and daily allowance plans sold for one day at a time. For a daily plan, `data_bytes` is the daily high-speed allowance and `fup_policy` describes any reduced speed afterward. Each plan's `has_sms` is `true` when eSIM Access marks SMS as supported. Some plans support delivery through the provider API only; `has_sms` does not promise a phone SMS inbox, a phone number, or verification SMS through OnePanel. The catalog uses the provider's current account pricing. Until the administrator configures eSIM Access credentials, it returns empty lists with `enabled: false`.
 
 ```json
 {
@@ -23,6 +23,7 @@ Call `GET /esims/catalog?country=NG`. The `countries` list contains available de
     "duration_days": 30,
     "daily": false,
     "fup_policy": null,
+    "has_sms": true,
     "price_ngn": 12500.00,
     "activation": "first_connection"
   }],

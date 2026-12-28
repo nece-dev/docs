@@ -608,11 +608,16 @@ paths:
                 properties:
                   enabled: { type: boolean }
                   countries: { type: array, items: { type: object } }
-                  plans: { type: array, items: { type: object } }
+                  plans:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        has_sms: { type: boolean, description: 'Whether the provider marks SMS as supported. Delivery may be API-only; this does not promise a phone SMS inbox or number.' }
               example:
                 enabled: true
                 countries: [{ id: NG, name: Nigeria }]
-                plans: [{ id: NG_3_30, name: Nigeria 3GB 30Days, country: NG, data: '3.00 GB', data_bytes: 3221225472, duration_days: 30, daily: false, fup_policy: null, price_ngn: 12500.00, activation: first_connection }]
+                plans: [{ id: NG_3_30, name: Nigeria 3GB 30Days, country: NG, data: '3.00 GB', data_bytes: 3221225472, duration_days: 30, daily: false, fup_policy: null, has_sms: true, price_ngn: 12500.00, activation: first_connection }]
   /esims/orders:
     get:
       operationId: listTravelEsimOrders
