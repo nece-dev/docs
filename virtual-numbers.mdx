@@ -13,8 +13,8 @@ The dashboard has a purchase page and a separate transaction history for virtual
 
 1. Call `GET /virtual-numbers/services` to list services.
 2. Call `GET /virtual-numbers/countries?product=whatsapp` to list countries with recent successful deliveries for that service.
-3. Call `GET /virtual-numbers/products?country=usa` to get the selected service's quote. Each product includes its service `id` and `price_kobo`.
-4. Use the product's `id` and `price_kobo` when buying. OnePanel chooses the network. Prices can change. Refresh the catalog if checkout returns `409`.
+3. Call `GET /virtual-numbers/products?country=usa` to get the selected service's quote. Each product includes its service `id` and `price_ngn`.
+4. Use the product's `id` and `price_ngn` when buying. OnePanel chooses the network. Prices can change. Refresh the catalog if checkout returns `409`.
 
 The order price uses the current exchange rate and the admin's selected service fee method: a percentage markup or a fixed NGN fee added to the converted 5SIM price. The dashboard shows whether checkout is enabled. Live currency rates are provided by [ExchangeRate-API](https://www.exchangerate-api.com); an administrator can switch to a manual rate.
 
@@ -26,12 +26,12 @@ Send an API key or dashboard session with `POST /virtual-numbers/orders`:
 {
   "country": "usa",
   "product": "whatsapp",
-  "quoted_price_kobo": 316448,
+  "quoted_price_ngn": 3164.48,
   "reference": "your-unique-order-123"
 }
 ```
 
-The price above is an example. Always use the `price_kobo` returned by your current catalog request. Use a unique `reference` for each purchase. Repeating it returns the same OnePanel order. The response contains the order ID, temporary phone number, expiry time, status, and charged price. The full price is taken from your OnePanel wallet. You must also have enough funds in the provider account for the live order to be allocated.
+The price above is an example. Always use the `price_ngn` returned by your current catalog request. Use a unique `reference` for each purchase. Repeating it returns the same OnePanel order. The response contains the order ID, temporary phone number, expiry time, status, and charged price. The full price is taken from your OnePanel wallet. You must also have enough funds in the provider account for the live order to be allocated.
 
 If the provider's response is uncertain, the order has status `review`. The wallet charge remains held while support checks whether 5SIM allocated a number. Do not create another order with a new reference until this is resolved.
 

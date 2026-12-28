@@ -640,7 +640,7 @@ paths:
                 enabled: true
                 products:
                   - id: whatsapp
-                    price_kobo: 316448
+                    price_ngn: 3164.48
   /virtual-numbers/orders:
     get:
       operationId: listSmsNumberOrders
@@ -663,7 +663,7 @@ paths:
                     product: whatsapp
                     phone: '+15550000000'
                     status: pending
-                    price_kobo: 316448
+                    price_ngn: 3164.48
                     expires_at: '2026-12-28T12:15:00Z'
                     sms: []
                     error_reason: null
@@ -683,12 +683,12 @@ paths:
           application/json:
             schema:
               type: object
-              required: [country, product, reference, quoted_price_kobo]
+              required: [country, product, reference, quoted_price_ngn]
               properties:
                 country: { type: string, example: usa }
                 product: { type: string, example: whatsapp }
                 reference: { type: string, example: sms-order-123 }
-                quoted_price_kobo: { type: integer, format: int64, example: 316448 }
+                quoted_price_ngn: { type: number, format: double, description: Current NGN quote with at most two decimal places., example: 3164.48 }
       responses:
         '200':
           description: Order created or an existing reference returned. The phone and price below are illustrative.
@@ -702,7 +702,7 @@ paths:
                 product: whatsapp
                 phone: '+15550000000'
                 status: pending
-                price_kobo: 316448
+                price_ngn: 3164.48
                 expires_at: '2026-12-28T12:15:00Z'
                 sms: []
                 error_reason: null
@@ -744,7 +744,7 @@ paths:
                 product: whatsapp
                 phone: '+15550000000'
                 status: received
-                price_kobo: 316448
+                price_ngn: 3164.48
                 expires_at: '2026-12-28T12:15:00Z'
                 sms:
                     sender: OnePanel Test
@@ -783,7 +783,7 @@ paths:
                 product: whatsapp
                 phone: '+15550000000'
                 status: canceled
-                price_kobo: 316448
+                price_ngn: 3164.48
                 expires_at: '2026-12-28T12:15:00Z'
                 sms: []
                 error_reason: null
@@ -819,7 +819,7 @@ paths:
                 product: whatsapp
                 phone: '+15550000000'
                 status: finished
-                price_kobo: 316448
+                price_ngn: 3164.48
                 expires_at: '2026-12-28T12:15:00Z'
                 sms:
                     sender: OnePanel Test
@@ -883,10 +883,10 @@ components:
           type: array
           items:
             type: object
-            required: [id, price_kobo]
+            required: [id, price_ngn]
             properties:
               id: { type: string, description: Verification service to send as product when buying. }
-              price_kobo: { type: integer, format: int64, description: Current quote to send when buying. }
+              price_ngn: { type: number, format: double, description: Current price in naira to send when buying. }
     VirtualNumberOrderList:
       type: object
       required: [orders]
@@ -896,7 +896,7 @@ components:
           items: { $ref: '#/components/schemas/VirtualNumberOrder' }
     VirtualNumberOrder:
       type: object
-      required: [id, reference, country, product, phone, status, price_kobo, expires_at, sms, error_reason, refunded, created_at, updated_at]
+      required: [id, reference, country, product, phone, status, price_ngn, expires_at, sms, error_reason, refunded, created_at, updated_at]
       properties:
         id: { type: string, description: OnePanel order ID. }
         reference: { type: string, description: Your idempotency reference. }
@@ -904,7 +904,7 @@ components:
         product: { type: string, description: Verification service. }
         phone: { type: string, nullable: true, description: Allocated number. Null if allocation failed or needs review. }
         status: { type: string, enum: [provisioning, pending, received, review, failed, canceled, expired, banned, finished] }
-        price_kobo: { type: integer, format: int64 }
+        price_ngn: { type: number, format: double, description: Amount charged in naira. }
         expires_at: { type: string, format: date-time, nullable: true }
         sms:
           type: array
