@@ -589,7 +589,7 @@ paths:
       security:
         - ApiKeyAuth: []
         - BearerAuth: []
-  /sms-numbers/services:
+  /virtual-numbers/services:
     get:
       operationId: listSmsNumberServices
       summary: List virtual number verification services
@@ -605,7 +605,7 @@ paths:
                 services:
                   - { id: whatsapp, name: whatsapp }
                   - { id: telegram, name: telegram }
-  /sms-numbers/countries:
+  /virtual-numbers/countries:
     get:
       operationId: listSmsNumberCountries
       summary: List countries for a virtual number service
@@ -622,7 +622,7 @@ paths:
               example:
                 countries:
                   - { id: usa, name: USA, operators: [virtual63, virtual28] }
-  /sms-numbers/products:
+  /virtual-numbers/products:
     get:
       operationId: listSmsNumberProducts
       summary: List in-stock verification services and naira prices
@@ -650,7 +650,7 @@ paths:
                     success_rate: 12.5
                     price_kobo: 316448
                     price: '₦3164.48'
-  /sms-numbers/orders:
+  /virtual-numbers/orders:
     get:
       operationId: listSmsNumberOrders
       summary: List your latest virtual number orders
@@ -743,7 +743,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
               example: { message: Price changed. Refresh the catalog before buying }
-  /sms-numbers/orders/{id}:
+  /virtual-numbers/orders/{id}:
     get:
       operationId: getSmsNumberOrder
       summary: Refresh a virtual number order and read SMS messages
@@ -789,7 +789,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
               example: { message: SMS number order not found }
-  /sms-numbers/orders/{id}/cancel:
+  /virtual-numbers/orders/{id}/cancel:
     post:
       operationId: cancelSmsNumberOrder
       summary: Cancel a number without an SMS and request a refund
@@ -831,7 +831,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
               example: { message: Only numbers without a received SMS can be canceled }
-  /sms-numbers/orders/{id}/finish:
+  /virtual-numbers/orders/{id}/finish:
     post:
       operationId: finishSmsNumberOrder
       summary: Complete an order after receiving an SMS
