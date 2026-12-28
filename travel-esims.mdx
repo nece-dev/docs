@@ -97,7 +97,33 @@ A ready order from `GET /esims/orders/{id}` looks like this:
 }
 ```
 
-The list response wraps the same order objects in an `orders` array. For example: `{"orders": [{"id": "ES_example_order_001", "status": "ready", "price_ngn": 12500.00}]}`. Each real array item includes every field shown above.
+The list response wraps the same order objects in an `orders` array:
+
+```json
+{
+  "orders": [
+    {
+      "id": "ES_example_order_001",
+      "reference": "trip-2026-001",
+      "country": "NG",
+      "plan_id": "NG_3_30",
+      "plan_name": "Nigeria 3GB 30Days",
+      "data_bytes": 3221225472,
+      "duration_days": 30,
+      "status": "ready",
+      "iccid": "89852240810733629810",
+      "qr_code_url": "https://p.qrsim.net/example.png",
+      "activation_code": null,
+      "data_used_bytes": 0,
+      "price_ngn": 12500.00,
+      "error_reason": null,
+      "refunded": false,
+      "created_at": "2026-12-28T12:00:00Z",
+      "updated_at": "2026-12-28T12:01:00Z"
+    }
+  ]
+}
+```
 
 When status becomes `ready`, give the customer `qr_code_url` and installation instructions. They need an eSIM-compatible, unlocked phone and an internet connection to install. Some plans begin on first network connection; others begin on installation or purchase. Check each plan's `activation` field before buying.
 
