@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: OnePanel API
   version: 1.0.0
-  description: API for OnePanel data vending and transaction management.
+  description: API for OnePanel data vending, virtual numbers, and transaction management.
 servers:
   - url: https://api.onepanel.ng/api/v1
     description: Production
@@ -12,6 +12,7 @@ tags:
   - name: Transactions
   - name: Account
   - name: Airtime Cash
+  - name: Virtual Numbers
   - name: Sandbox
 paths:
   /networks:
@@ -588,6 +589,90 @@ paths:
       security:
         - ApiKeyAuth: []
         - BearerAuth: []
+  /sms-numbers/services:
+    get:
+      operationId: listSmsNumberServices
+      summary: List virtual number verification services
+      tags: [Virtual Numbers]
+      security: []
+      responses:
+        '200': { description: Available verification services. }
+  /sms-numbers/countries:
+    get:
+      operationId: listSmsNumberCountries
+      summary: List countries for a virtual number service
+      tags: [Virtual Numbers]
+      security: []
+      parameters:
+        - { name: product, in: query, required: false, description: Filter to countries with recent successful SMS delivery for this service., schema: { type: string, example: whatsapp } }
+      responses:
+        '200': { description: Available countries and operators. }
+  /sms-numbers/products:
+    get:
+      operationId: listSmsNumberProducts
+      summary: List in-stock verification services and naira prices
+      tags: [Virtual Numbers]
+      security: []
+      parameters:
+        - { name: country, in: query, required: true, schema: { type: string, example: nigeria } }
+        - { name: operator, in: query, required: false, description: Omit for automatic selection by recent SMS success rate. You can specify an operator for direct API use., schema: { type: string, example: virtual63 } }
+      responses:
+        '200': { description: Services with recent SMS success, selected operator, success_rate, price_kobo, formatted price, and availability. }
+  /sms-numbers/orders:
+    get:
+      operationId: listSmsNumberOrders
+      summary: List your latest virtual number orders
+      tags: [Virtual Numbers]
+      responses:
+        '200': { description: Latest 100 orders in the current live or test mode. }
+    post:
+      operationId: buySmsNumber
+      summary: Buy a temporary virtual number
+      tags: [Virtual Numbers]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [country, operator, product, reference, quoted_price_kobo]
+              properties:
+                country: { type: string, example: usa }
+                operator: { type: string, example: virtual63 }
+                product: { type: string, example: whatsapp }
+                reference: { type: string, example: sms-order-123 }
+                quoted_price_kobo: { type: integer, format: int64, example: 316448 }
+      responses:
+        '200': { description: Order created or an existing reference returned. }
+        '402': { description: Insufficient OnePanel wallet balance. }
+        '409': { description: Price changed or no recently successful numbers remain. Refresh the catalog. }
+  /sms-numbers/orders/{id}:
+    get:
+      operationId: getSmsNumberOrder
+      summary: Refresh a virtual number order and read SMS messages
+      tags: [Virtual Numbers]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Current order and received SMS. }
+  /sms-numbers/orders/{id}/cancel:
+    post:
+      operationId: cancelSmsNumberOrder
+      summary: Cancel a number without an SMS and request a refund
+      tags: [Virtual Numbers]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Provider confirmed cancellation and wallet refund. }
+  /sms-numbers/orders/{id}/finish:
+    post:
+      operationId: finishSmsNumberOrder
+      summary: Complete an order after receiving an SMS
+      tags: [Virtual Numbers]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Order completed. }
 components:
   securitySchemes:
     ApiKeyAuth:

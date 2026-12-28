@@ -1,0 +1,43 @@
+---
+title: Virtual numbers
+description: Buy temporary virtual numbers and read verification SMS messages.
+---
+
+OnePanel offers temporary virtual numbers for receiving verification SMS from a selected service. Choose a service first, then a country with recent successful SMS delivery for that service. OnePanel selects the operator with the highest recent SMS success rate among operators with stock. The number works for the selected service during the order window. Rental numbers are not available yet.
+
+The dashboard has a purchase page and a separate transaction history for virtual number orders.
+
+## Browse and price
+
+1. Call `GET /sms-numbers/services` to list services.
+2. Call `GET /sms-numbers/countries?product=whatsapp` to list countries with recent successful deliveries for that service.
+3. Call `GET /sms-numbers/products?country=usa` to get the selected service's quote. Each product includes the chosen `operator`, `price_kobo`, and `success_rate` percentage.
+4. Use the product's `id`, `operator`, and `price_kobo` when buying. Prices can change. Refresh the catalog if checkout returns `409`.
+
+The order price uses the current exchange rate and the admin's selected service fee method: a percentage markup or a fixed NGN fee added to the converted 5SIM price. The dashboard shows whether checkout is enabled. Live currency rates are provided by [ExchangeRate-API](https://www.exchangerate-api.com); an administrator can switch to a manual rate.
+
+## Buy a number
+
+Send an API key or dashboard session with `POST /sms-numbers/orders`:
+
+```json
+{
+  "country": "usa",
+  "operator": "virtual63",
+  "product": "whatsapp",
+  "quoted_price_kobo": 316448,
+  "reference": "your-unique-order-123"
+}
+```
+
+The operator and price above are examples. Always use the `operator` and `price_kobo` returned by your current catalog request. Use a unique `reference` for each purchase. Repeating it returns the same OnePanel order. The response contains the order ID, temporary phone number, expiry time, status, and charged price. The full price is taken from your OnePanel wallet. You must also have enough funds in the provider account for the live order to be allocated.
+
+If the provider's response is uncertain, the order has status `review`. The wallet charge remains held while support checks whether 5SIM allocated a number. Do not create another order with a new reference until this is resolved.
+
+## Receive SMS and close the order
+
+Call `GET /sms-numbers/orders/{id}` to refresh the provider status and retrieve SMS messages. `GET /sms-numbers/orders` lists your latest 100 orders. OnePanel also checks active orders in the background.
+
+When an SMS arrives, status becomes `received` and each message includes its sender, text, and extracted code when available. A provider status of `RECEIVED` with an empty SMS list remains `pending` until a message is available. The dashboard shows messages in the current order panel and the transaction details. Both views have **Refresh SMS**. Call `POST /sms-numbers/orders/{id}/finish` after using the code. You can call `POST /sms-numbers/orders/{id}/cancel` while no SMS has been returned. A confirmed cancellation returns the charge to your wallet. An expired order with no SMS is refunded when the provider confirms expiry.
+
+Test mode simulates a number and an SMS code. It uses your test wallet and never buys from 5SIM.
