@@ -16,6 +16,8 @@ The dashboard has a purchase page and a separate transaction history for virtual
 3. Call `GET /virtual-numbers/products?country=usa` to get the selected service's quote. Each product includes its service `id` and `price_ngn`.
 4. Use the product's `id` and `price_ngn` when buying. OnePanel chooses the network. Prices can change. Refresh the catalog if checkout returns `409`.
 
+Provider stock counts are estimates, not reservations. If 5SIM declines a selected network with `no free phones`, OnePanel temporarily excludes that network and tries another eligible network at the same quoted price. If none can be allocated, the order fails and your wallet is refunded. Refresh the catalog before a new attempt.
+
 The order price uses the current exchange rate and the admin's selected service fee method: a percentage markup or a fixed NGN fee added to the converted provider price. The dashboard shows whether checkout is enabled. Live currency rates are provided by [ExchangeRate-API](https://www.exchangerate-api.com); an administrator can switch to a manual rate. Service and country IDs can change when the provider changes, so always use the current catalog response.
 
 ## Buy a number
