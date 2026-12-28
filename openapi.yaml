@@ -607,17 +607,32 @@ paths:
                 type: object
                 properties:
                   enabled: { type: boolean }
-                  countries: { type: array, items: { type: object } }
+                  countries:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, example: NG }
+                        name: { type: string, example: Nigeria }
                   plans:
                     type: array
                     items:
                       type: object
                       properties:
+                        id: { type: string, description: Plan ID to send when buying. }
+                        name: { type: string }
+                        country: { type: string, description: Two-letter destination code. }
+                        data_bytes: { type: integer, format: int64 }
+                        duration_days: { type: integer }
+                        daily: { type: boolean }
+                        fup_policy: { type: string, nullable: true }
                         has_sms: { type: boolean, description: 'Whether the provider marks SMS as supported. Delivery may be API-only; this does not promise a phone SMS inbox or number.' }
+                        price_ngn: { type: number, format: double }
+                        activation: { type: string, enum: [first_connection, installation_or_purchase] }
               example:
                 enabled: true
                 countries: [{ id: NG, name: Nigeria }]
-                plans: [{ id: NG_3_30, name: Nigeria 3GB 30Days, country: NG, data: '3.00 GB', data_bytes: 3221225472, duration_days: 30, daily: false, fup_policy: null, has_sms: true, price_ngn: 12500.00, activation: first_connection }]
+                plans: [{ id: NG_3_30, name: Nigeria 3GB 30Days, country: NG, data_bytes: 3221225472, duration_days: 30, daily: false, fup_policy: null, has_sms: true, price_ngn: 12500.00, activation: first_connection }]
   /esims/orders:
     get:
       operationId: listTravelEsimOrders
