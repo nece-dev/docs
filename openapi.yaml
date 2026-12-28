@@ -644,10 +644,24 @@ paths:
           description: Latest 100 orders in the current mode.
           content:
             application/json:
-              schema: { type: object, properties: { orders: { type: array, items: { type: object } } } }
+              schema:
+                type: object
+                properties:
+                  orders:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, description: Order ID for retrieving details. }
+                        reference: { type: string, description: Your purchase reference. }
+                        plan_name: { type: string }
+                        status: { type: string }
+                        price_ngn: { type: number, format: double }
+                        refunded: { type: boolean }
+                        created_at: { type: string, format: date-time }
               example:
                 orders:
-                  - { id: ES_example_order_001, reference: trip-2026-001, country: NG, plan_id: NG_3_30, plan_name: Nigeria 3GB 30Days, data_bytes: 3221225472, duration_days: 30, status: ready, iccid: '89852240810733629810', qr_code_url: 'https://p.qrsim.net/example.png', activation_code: null, data_used_bytes: 0, price_ngn: 12500.00, error_reason: null, refunded: false, created_at: '2026-12-28T12:00:00Z', updated_at: '2026-12-28T12:01:00Z' }
+                  - { id: ES_example_order_001, reference: trip-2026-001, plan_name: Nigeria 3GB 30Days, status: ready, price_ngn: 12500.00, refunded: false, created_at: '2026-12-28T12:00:00Z' }
     post:
       operationId: buyTravelEsim
       summary: Buy a travel data eSIM
