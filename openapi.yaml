@@ -552,7 +552,7 @@ paths:
             schema:
               type: object
               properties:
-                amount_kobo: { type: integer, description: Kobo to add (1–100000000). Defaults to 1000000 (₦10,000)., example: 1000000 }
+                amount_kobo: { type: integer, description: "Kobo to add (1–100000000). Defaults to 1000000 (₦10,000).", example: 1000000 }
       responses:
         '200':
           description: New sandbox balance.
@@ -617,7 +617,7 @@ paths:
         - { name: country, in: query, required: true, schema: { type: string, example: nigeria } }
         - { name: operator, in: query, required: false, description: Omit for automatic selection by recent SMS success rate. You can specify an operator for direct API use., schema: { type: string, example: virtual63 } }
       responses:
-        '200': { description: Services with recent SMS success, selected operator, success_rate, price_kobo, formatted price, and availability. }
+        '200': { description: "Services with recent SMS success, selected operator, success_rate, price_kobo, formatted price, and availability." }
   /sms-numbers/orders:
     get:
       operationId: listSmsNumberOrders
