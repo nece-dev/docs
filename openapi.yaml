@@ -682,7 +682,7 @@ paths:
             application/json:
               schema: { type: object }
               example: { id: ES_example_order_001, reference: trip-2026-001, country: NG, plan_id: NG_3_30, plan_name: Nigeria 3GB 30Days, data_bytes: 3221225472, duration_days: 30, status: canceled, iccid: '89852240810733629810', qr_code_url: 'https://p.qrsim.net/example.png', activation_code: null, data_used_bytes: 0, price_ngn: 12500.00, error_reason: Unused eSIM canceled and refunded, refunded: true, created_at: '2026-12-28T12:00:00Z', updated_at: '2026-12-28T12:05:00Z' }
-        '409': { description: The eSIM is already installed, active, or not ready to cancel. }
+        '409': { description: 'The eSIM is already installed, active, or not ready to cancel.' }
   /virtual-numbers/services:
     get:
       operationId: listSmsNumberServices
