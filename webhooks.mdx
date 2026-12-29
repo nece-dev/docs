@@ -232,3 +232,20 @@ A `4xx` reply (other than 408 and 429) is treated as your server rejecting the e
 Open **Webhook Logs** in the dashboard. Each delivery shows its event, the reference, the status your server returned, the exact payload and your server's response. Deliveries that are still waiting for an automatic retry show as "retrying".
 
 Use the **Refire** button on any row to send the same payload again right away. The call is signed with your endpoint's current secret and recorded as a new log entry, so the original stays in the history. A refire is not retried automatically.
+
+## Rental SMS
+
+A new inbound message on a live monthly rental triggers `virtual_number.rental.sms_received`. Use the rental ID and message ID together to deduplicate deliveries.
+
+```json
+{
+  "event": "virtual_number.rental.sms_received",
+  "timestamp": "2027-01-01T12:05:07Z",
+  "data": {
+    "id": "VR_example",
+    "message_id": "example-message",
+    "text": "Example SMS message",
+    "received_at": "2027-01-01T12:05:00Z"
+  }
+}
+```

@@ -15,7 +15,285 @@ tags:
   - name: Virtual Numbers
   - name: Travel eSIMs
   - name: Sandbox
+  - name: Number rentals
 paths:
+  /virtual-numbers/rentals/catalog:
+    get:
+      operationId: listNumberRentalCountries
+      summary: List rental countries and prices
+      tags:
+        - Number rentals
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: months
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+            default: 1
+      responses:
+        '200':
+          description: List rental countries and prices
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  months:
+                    type: integer
+                  countries:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        country:
+                          type: string
+                        name:
+                          type: string
+                        price_ngn:
+                          type: number
+                      required:
+                        - country
+                        - name
+                        - price_ngn
+                required:
+                  - months
+                  - countries
+              example:
+                months: 1
+                countries:
+                  - country: US
+                    name: United States
+                    price_ngn: 6000
+        '401':
+          description: Authentication required.
+  /virtual-numbers/rentals:
+    post:
+      operationId: createNumberRental
+      summary: Rent a number
+      tags:
+        - Number rentals
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RentalQuoteRequest'
+            example:
+              country: US
+              months: 1
+              quoted_price_ngn: 6000
+              reference: rental-example
+      responses:
+        '200':
+          description: Rent a number
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NumberRental'
+              example:
+                id: VR_example
+                reference: rental-example
+                country: US
+                months: 1
+                status: active
+                phone: '+12025550100'
+                price_ngn: 6000
+                expires_at: '2027-02-01T12:00:00Z'
+                created_at: '2027-01-01T12:00:00Z'
+        '401':
+          description: Authentication required.
+        '402':
+          description: Insufficient wallet balance.
+        '409':
+          description: The quote, rental status, or purchase reference conflicts with the request.
+    get:
+      operationId: listNumberRentals
+      summary: List your number rentals
+      tags:
+        - Number rentals
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      responses:
+        '200':
+          description: List your number rentals
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rentals:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NumberRental'
+                required:
+                  - rentals
+              example:
+                rentals:
+                  - id: VR_example
+                    reference: rental-example
+                    country: US
+                    months: 1
+                    status: active
+                    phone: '+12025550100'
+                    price_ngn: 6000
+                    expires_at: '2027-02-01T12:00:00Z'
+                    created_at: '2027-01-01T12:00:00Z'
+        '401':
+          description: Authentication required.
+  /virtual-numbers/rentals/{id}:
+    get:
+      operationId: getNumberRental
+      summary: Read a rental and its SMS inbox
+      tags:
+        - Number rentals
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Read a rental and its SMS inbox
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/NumberRental'
+                  - type: object
+                    properties:
+                      sms:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            text:
+                              type: string
+                            received_at:
+                              type: string
+                              format: date-time
+                          required:
+                            - text
+                            - received_at
+                    required:
+                      - sms
+              example:
+                id: VR_example
+                reference: rental-example
+                country: US
+                months: 1
+                status: active
+                phone: '+12025550100'
+                price_ngn: 6000
+                expires_at: '2027-02-01T12:00:00Z'
+                created_at: '2027-01-01T12:00:00Z'
+                sms:
+                  - text: Example SMS message
+                    received_at: '2027-01-01T12:05:00Z'
+        '401':
+          description: Authentication required.
+        '404':
+          description: Rental does not exist in this account and mode.
+  /virtual-numbers/rentals/{id}/renew:
+    post:
+      operationId: renewNumberRental
+      summary: Renew a rented number
+      tags:
+        - Number rentals
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RentalQuoteRequest'
+            example:
+              country: US
+              months: 1
+              quoted_price_ngn: 6000
+              reference: renewal-example
+      responses:
+        '200':
+          description: Renew a rented number
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NumberRental'
+              example:
+                id: VR_renewal_example
+                reference: renewal-example
+                country: US
+                months: 1
+                status: active
+                phone: '+12025550100'
+                price_ngn: 6000
+                expires_at: '2027-03-01T12:00:00Z'
+                created_at: '2027-01-01T12:00:00Z'
+        '401':
+          description: Authentication required.
+        '402':
+          description: Insufficient wallet balance.
+        '404':
+          description: Rental does not exist in this account and mode.
+        '409':
+          description: The quote, rental status, or purchase reference conflicts with the request.
+  /virtual-numbers/rentals/{id}/cancel:
+    post:
+      operationId: cancelNumberRental
+      summary: Cancel an eligible rental
+      tags:
+        - Number rentals
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Cancel an eligible rental
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NumberRental'
+              example:
+                id: VR_example
+                reference: rental-example
+                country: US
+                months: 1
+                status: cancelled
+                phone: '+12025550100'
+                price_ngn: 6000
+                expires_at: '2027-02-01T12:00:00Z'
+                created_at: '2027-01-01T12:00:00Z'
+        '401':
+          description: Authentication required.
+        '404':
+          description: Rental does not exist in this account and mode.
+        '409':
+          description: The quote, rental status, or purchase reference conflicts with the request.
   /networks:
     get:
       operationId: listNetworks
@@ -978,6 +1256,68 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    RentalQuoteRequest:
+      type: object
+      properties:
+        country:
+          type: string
+        months:
+          type: integer
+          minimum: 1
+          maximum: 12
+        quoted_price_ngn:
+          type: number
+        reference:
+          type: string
+          maxLength: 128
+      required:
+        - country
+        - months
+        - quoted_price_ngn
+        - reference
+    NumberRental:
+      type: object
+      properties:
+        id:
+          type: string
+        reference:
+          type: string
+        country:
+          type: string
+        months:
+          type: integer
+        status:
+          type: string
+          enum:
+            - provisioning
+            - active
+            - cancelling
+            - cancelled
+            - expired
+            - failed
+            - review
+        phone:
+          type: string
+          nullable: true
+        price_ngn:
+          type: number
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - reference
+        - country
+        - months
+        - status
+        - phone
+        - price_ngn
+        - expires_at
+        - created_at
     TravelEsimOrder:
       type: object
       required: [id, reference, plan_name, status, price_ngn, refunded, created_at, updated_at]

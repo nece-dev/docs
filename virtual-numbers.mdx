@@ -3,7 +3,7 @@ title: Virtual numbers
 description: Buy temporary virtual numbers and read verification SMS messages.
 ---
 
-OnePanel offers temporary virtual numbers for receiving verification SMS from a selected service. Choose a service first, then a country with available numbers for that service. OnePanel uses the configured provider. With 5SIM, it selects a network using recent SMS success and stock. The number works for the selected service during the order window. Rental numbers are not available yet.
+OnePanel offers temporary virtual numbers for receiving verification SMS from a selected service. Choose a service first, then a country with available numbers for that service. OnePanel uses the configured provider. With 5SIM, it selects a network using recent SMS success and stock. The number works for the selected service during the order window. For a number you can keep for one or more months, use the rental endpoints below.
 
 Use the `/virtual-numbers` API paths below. The older `/sms-numbers` paths remain available for existing integrations.
 
@@ -44,3 +44,30 @@ Call `GET /virtual-numbers/orders/{id}` to refresh the provider status and retri
 When an SMS arrives, status becomes `received` and each message includes its sender, text, and code when available. Bee SMS provides the code only, so `sender` is null and `text` is empty for those orders. The order remains `pending` until a message is available. The dashboard shows messages in the current order panel and the transaction details. Both views have **Refresh SMS**. Call `POST /virtual-numbers/orders/{id}/finish` after using the code. You can call `POST /virtual-numbers/orders/{id}/cancel` while no SMS has been returned. A confirmed cancellation returns the charge to your wallet. An expired order with no SMS is refunded when the provider confirms expiry.
 
 Test mode simulates a number and an SMS code. It uses your test wallet and never buys from a provider.
+
+## Monthly number rentals
+
+1. Call `GET /virtual-numbers/rentals/catalog?months=1`. Choose a country from the response. Each `price_ngn` is the total for the selected term.
+2. Call `POST /virtual-numbers/rentals` with the country, term, exact quoted price and a unique reference. On a timeout, retry with the same reference and request body.
+3. Call `GET /virtual-numbers/rentals/{id}` for the number, expiry and SMS inbox. Use `GET /virtual-numbers/rentals` for your latest 100 rental transactions.
+
+```json
+{
+  "country": "US",
+  "months": 1,
+  "quoted_price_ngn": 6000,
+  "reference": "rental-example"
+}
+```
+
+The example price is illustrative. Live availability and pricing come from the catalog. Rentals support incoming SMS. Individual services, including WhatsApp, decide whether to accept a particular number.
+
+### Renew or cancel
+
+To extend the same number before expiry, get a fresh quote and send the purchase fields with a new reference to `POST /virtual-numbers/rentals/{id}/renew`. The response has a new rental ID for the extension. Use that ID for the next renewal. Each order has its own SMS history.
+
+Call `POST /virtual-numbers/rentals/{id}/cancel` within the first hour, before receiving an SMS. Cancellation is subject to provider approval. A confirmed cancellation credits the rental price back to your wallet once. A failed allocation is refunded. For a rental in `review`, keep the original reference while support reconciles the charge.
+
+OnePanel checks active live rentals for SMS on a 10-second polling cycle. Subscribe to `virtual_number.rental.sms_received` at your [webhook endpoint](/webhooks). Delivery time also depends on the carrier, provider and webhook retries.
+
+Use a test API key to try purchase, renew and cancel with a simulated US number and test wallet. The sandbox price is ₦6,000 per month. Live carrier messages require a live rental.
