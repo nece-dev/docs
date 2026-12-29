@@ -3,7 +3,7 @@ title: Virtual numbers
 description: Buy temporary virtual numbers and read verification SMS messages.
 ---
 
-OnePanel offers temporary virtual numbers for receiving verification SMS from a selected service. Choose a service first, then a country with available numbers for that service. OnePanel uses the configured provider. With 5SIM, it selects a network using recent SMS success and stock. The number works for the selected service during the order window. For a number you can keep for one or more months, use the rental endpoints below.
+OnePanel offers temporary virtual numbers for receiving verification SMS from a selected service. Choose a service first, then a country with available numbers for that service. OnePanel supports one-time activations through 5SIM, Bee SMS, and SMS-Bus. Switching providers affects new purchases. Existing orders continue to receive codes from the provider that issued the number. With 5SIM, it selects a network using recent SMS success and stock. The number works for the selected service during the order window. For a number you can keep for one or more months, use the rental endpoints below.
 
 Use the `/virtual-numbers` API paths below. The older `/sms-numbers` paths remain available for existing integrations.
 
@@ -41,7 +41,7 @@ If the provider's response is uncertain, the order has status `review`. The wall
 
 Call `GET /virtual-numbers/orders/{id}` to refresh the provider status and retrieve SMS messages. `GET /virtual-numbers/orders` lists your latest 100 orders. OnePanel checks active orders every 10 seconds and sends signed [webhooks](/webhooks) to your configured endpoints when an order changes or an SMS arrives.
 
-When an SMS arrives, status becomes `received` and each message includes its sender, text, and code when available. Bee SMS provides the code only, so `sender` is null and `text` is empty for those orders. The order remains `pending` until a message is available. The dashboard shows messages in the current order panel and the transaction details. Both views have **Refresh SMS**. Call `POST /virtual-numbers/orders/{id}/finish` after using the code. You can call `POST /virtual-numbers/orders/{id}/cancel` while no SMS has been returned. A confirmed cancellation returns the charge to your wallet. An expired order with no SMS is refunded when the provider confirms expiry.
+When an SMS arrives, status becomes `received` and each message includes its sender, text, and code when available. Bee SMS and SMS-Bus provide the code only, so `sender` is null and `text` is empty for those orders. The order remains `pending` until a message is available. The dashboard shows messages in the current order panel and the transaction details. Both views have **Refresh SMS**. Call `POST /virtual-numbers/orders/{id}/finish` after using the code. You can call `POST /virtual-numbers/orders/{id}/cancel` while no SMS has been returned. A confirmed cancellation returns the charge to your wallet. An expired order with no SMS is refunded when the provider confirms expiry.
 
 Test mode simulates a number and an SMS code. It uses your test wallet and never buys from a provider.
 
