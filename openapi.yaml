@@ -700,7 +700,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/TravelEsimOrder' }
-              example: { id: ES_example_order_001, reference: trip-2026-001, plan_name: Nigeria 3GB 30Days, status: ready, iccid: '89852240810733629810', qr_code_url: 'https://p.qrsim.net/example.png', data_used_bytes: 0, price_ngn: 12500.00, refunded: false, created_at: '2026-12-28T12:00:00Z', updated_at: '2026-12-28T12:01:00Z' }
+              example: { id: ES_example_order_001, reference: trip-2026-001, plan_name: Nigeria 3GB 30Days, status: ready, iccid: '89852240810733629810', qr_code_url: 'https://api.onepanel.ng/api/v1/esims/qr/123e4567-e89b-42d3-a456-426614174000', data_used_bytes: 0, price_ngn: 12500.00, refunded: false, created_at: '2026-12-28T12:00:00Z', updated_at: '2026-12-28T12:01:00Z' }
   /esims/orders/{id}/cancel:
     post:
       operationId: cancelTravelEsimOrder
@@ -991,7 +991,7 @@ components:
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time, description: Use with status to discard stale webhook updates. }
         iccid: { type: string, description: Present when the eSIM is ready or active. }
-        qr_code_url: { type: string, format: uri, description: Present when the eSIM is ready or active and a QR code is available. }
+        qr_code_url: { type: string, format: uri, description: OnePanel-hosted QR image URL, present when the eSIM is ready or active and a QR code is available. Treat this shareable link as private installation information. }
         activation_code: { type: string, description: Present when the eSIM is ready or active and a manual installation code is available. }
         data_used_bytes: { type: integer, format: int64, description: Present for allocated or previously used eSIMs. }
         error_reason: { type: string, description: Present only for failed orders or orders needing review. }

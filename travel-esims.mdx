@@ -69,7 +69,7 @@ A ready order from `GET /esims/orders/{id}` looks like this:
   "plan_name": "Nigeria 3GB 30Days",
   "status": "ready",
   "iccid": "89852240810733629810",
-  "qr_code_url": "https://p.qrsim.net/example.png",
+  "qr_code_url": "https://api.onepanel.ng/api/v1/esims/qr/123e4567-e89b-42d3-a456-426614174000",
   "data_used_bytes": 0,
   "price_ngn": 12500.00,
   "refunded": false,
@@ -97,6 +97,8 @@ The list response contains compact order summaries. Use `GET /esims/orders/{id}`
 ```
 
 When status becomes `ready`, give the customer `qr_code_url` and installation instructions. They need an eSIM-compatible, unlocked phone and an internet connection to install. Some plans begin on first network connection; others begin on installation or purchase. Check each plan's `activation` field before buying.
+
+The QR image URL uses a OnePanel domain. Treat the link as private installation information and share it only with the customer who bought the eSIM. The activation details inside the QR still come from the eSIM provider.
 
 To cancel an uninstalled eSIM, call `POST /esims/orders/{id}/cancel`. A confirmed provider cancellation returns the charge to your wallet. Once the eSIM is installed or active, this cancellation path is unavailable.
 
