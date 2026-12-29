@@ -991,7 +991,7 @@ components:
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time, description: Use with status to discard stale webhook updates. }
         iccid: { type: string, description: Present when the eSIM is ready or active. }
-        qr_code_url: { type: string, format: uri, description: OnePanel-hosted QR image URL, present when the eSIM is ready or active and a QR code is available. Treat this shareable link as private installation information. }
+        qr_code_url: { type: string, format: uri, description: 'OnePanel-hosted QR image URL, present when the eSIM is ready or active and a QR code is available. Treat this shareable link as private installation information.' }
         activation_code: { type: string, description: Present when the eSIM is ready or active and a manual installation code is available. }
         data_used_bytes: { type: integer, format: int64, description: Present for allocated or previously used eSIMs. }
         error_reason: { type: string, description: Present only for failed orders or orders needing review. }
