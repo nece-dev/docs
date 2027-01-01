@@ -2,11 +2,12 @@ openapi: 3.0.3
 info:
   title: OnePanel API
   version: 1.0.0
-  description: API for OnePanel data vending, travel eSIMs, virtual numbers, and transaction management.
+  description: One API for data, airtime, electricity, cable TV, travel eSIMs, virtual numbers, and transaction management.
 servers:
   - url: https://api.onepanel.ng/api/v1
     description: Production
 tags:
+  - name: Utilities
   - name: Catalog
   - name: Purchases
   - name: Transactions
@@ -17,6 +18,728 @@ tags:
   - name: Sandbox
   - name: Number rentals
 paths:
+  /utilities/airtime/catalog:
+    get:
+      operationId: listAirtimeNetworks
+      summary: List airtime networks
+      tags:
+        - Utilities
+      security:
+        &a2
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      description: List airtime networks
+      responses:
+        "200":
+          description: Successful API response. For purchases, inspect status to determine
+            the delivery outcome.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - networks
+                properties:
+                  networks:
+                    type: array
+                    items:
+                      type: string
+              example:
+                networks:
+                  - MTN
+                  - AIRTEL
+                  - GLO
+                  - 9MOBILE
+        "400":
+          &a1
+          description: Request could not be completed. No new purchase is placed for a
+            validation, authentication, price-conflict or insufficient-funds
+            error.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - message
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Price changed. Request a new quote before purchasing
+        "401": *a1
+        "402": *a1
+        "409": *a1
+        "503": *a1
+  /utilities/electricity/catalog:
+    get:
+      operationId: listElectricityProviders
+      summary: List electricity providers
+      tags:
+        - Utilities
+      security: *a2
+      description: List electricity providers
+      responses:
+        "200":
+          description: Successful API response. For purchases, inspect status to determine
+            the delivery outcome.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - providers
+                properties:
+                  providers:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - name
+                      properties:
+                        id:
+                          type: integer
+                        name:
+                          type: string
+              example:
+                providers:
+                  - id: 6
+                    name: Ikeja Electric
+        "400": *a1
+        "401": *a1
+        "402": *a1
+        "409": *a1
+        "503": *a1
+  /utilities/cable/catalog:
+    get:
+      operationId: listCablePlans
+      summary: List cable plans and prices
+      tags:
+        - Utilities
+      security: *a2
+      description: Returns current cable plans with the OnePanel service fee included
+        in price_ngn. Prices shown in examples are illustrative. Use a quote for
+        the current checkout price.
+      responses:
+        "200":
+          description: Successful API response. For purchases, inspect status to determine
+            the delivery outcome.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - plans
+                properties:
+                  plans:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - provider
+                        - name
+                        - price_ngn
+                      properties:
+                        id:
+                          type: string
+                        provider:
+                          type: string
+                        name:
+                          type: string
+                        price_ngn:
+                          &a3
+                          type: number
+                          minimum: 0
+                          multipleOf: 0.01
+                          description: Amount in Nigerian naira, not kobo.
+              example:
+                plans:
+                  - id: dstv-padi
+                    provider: dstv
+                    name: DStv Padi
+                    price_ngn: 4680
+        "400": *a1
+        "401": *a1
+        "402": *a1
+        "409": *a1
+        "503": *a1
+  /utilities/airtime/quote:
+    post:
+      operationId: quoteairtimePurchase
+      summary: Quote an airtime purchase
+      tags:
+        - Utilities
+      security: *a2
+      description: Returns the total naira wallet charge including the configured
+        service fee. Does not place an order. Prices are checked again when
+        purchasing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - network
+                - phone
+                - amount_ngn
+              properties:
+                network:
+                  &a4
+                  type: string
+                  enum:
+                    - MTN
+                    - AIRTEL
+                    - GLO
+                    - 9MOBILE
+                phone:
+                  &a5
+                  type: string
+                  example: "08012345678"
+                  description: Eleven-digit Nigerian phone number, starting with 0.
+                amount_ngn:
+                  &a6
+                  type: number
+                  minimum: 100
+                  multipleOf: 0.01
+                  description: Amount in Nigerian naira, not kobo.
+            example:
+              network: MTN
+              phone: "08012345678"
+              amount_ngn: 1000
+      responses:
+        "200":
+          description: Successful API response. For purchases, inspect status to determine
+            the delivery outcome.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - price_ngn
+                properties:
+                  price_ngn: *a3
+              example:
+                price_ngn: 1100
+        "400": *a1
+        "401": *a1
+        "402": *a1
+        "409": *a1
+        "503": *a1
+  /utilities/airtime/orders:
+    post:
+      operationId: purchaseairtime
+      summary: Purchase airtime
+      tags:
+        - Utilities
+      security: *a2
+      description: "Debits your wallet once and places the purchase. Obtain
+        quoted_price_ngn from the quote endpoint. The same reference and identical
+        request return the original order; changed details return 409. After a
+        timeout, retrieve by reference before retrying. processing or review is
+        not a confirmed failure: funds remain reserved while the outcome is
+        checked. Confirmed failures are refunded once. Test API keys simulate
+        delivery without using provider funds."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - network
+                - phone
+                - amount_ngn
+                - reference
+                - quoted_price_ngn
+              properties:
+                network: *a4
+                phone: *a5
+                amount_ngn: *a6
+                reference:
+                  type: string
+                  example: my-purchase-001
+                  description: Required unique reference. 1–100 letters, digits, hyphens or
+                    underscores. Reuse the same reference and identical fields
+                    when retrying.
+                quoted_price_ngn: *a3
+              additionalProperties: false
+            example:
+              network: MTN
+              phone: "08012345678"
+              amount_ngn: 1000
+              reference: my-purchase-001
+              quoted_price_ngn: 1100
+      responses:
+        "200":
+          description: Successful API response. For purchases, inspect status to determine
+            the delivery outcome.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UtilityOrder"
+              example:
+                id: UT_example_001
+                reference: my-purchase-001
+                service: airtime
+                status: successful
+                price_ngn: 1100
+                refunded: false
+                created_at: 2026-12-31T12:00:00Z
+                updated_at: 2026-12-31T12:00:01Z
+        "400": *a1
+        "401": *a1
+        "402": *a1
+        "409": *a1
+        "503": *a1
+  /utilities/electricity/quote:
+    post:
+      operationId: quoteelectricityPurchase
+      summary: Quote an electricity purchase
+      tags:
+        - Utilities
+      security: *a2
+      description: Returns the total naira wallet charge including the configured
+        service fee. Does not place an order. Prices are checked again when
+        purchasing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - provider_id
+                - meter_number
+                - meter_type
+                - amount_ngn
+              properties:
+                provider_id:
+                  &a7
+                  type: integer
+                  example: 6
+                meter_number:
+                  &a8
+                  type: string
+                  example: "10123456789"
+                meter_type:
+                  &a9
+                  type: string
+                  enum:
+                    - prepaid
+                    - postpaid
+                amount_ngn:
+                  &a10
+                  type: number
+                  minimum: 100
+                  multipleOf: 0.01
+                  description: Amount in Nigerian naira, not kobo.
+            example:
+              provider_id: 6
+              meter_number: "10123456789"
+              meter_type: prepaid
+              amount_ngn: 5000
+      responses:
+        "200":
+          description: Successful API response. For purchases, inspect status to determine
+            the delivery outcome.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - price_ngn
+                properties:
+                  price_ngn: *a3
+              example:
+                price_ngn: 5100
+        "400": *a1
+        "401": *a1
+        "402": *a1
+        "409": *a1
+        "503": *a1
+  /utilities/electricity/orders:
+    post:
+      operationId: purchaseelectricity
+      summary: Purchase electricity
+      tags:
+        - Utilities
+      security: *a2
+      description: "Debits your wallet once and places the purchase. Obtain
+        quoted_price_ngn from the quote endpoint. The same reference and identical
+        request return the original order; changed details return 409. After a
+        timeout, retrieve by reference before retrying. processing or review is
+        not a confirmed failure: funds remain reserved while the outcome is
+        checked. Confirmed failures are refunded once. Test API keys simulate
+        delivery without using provider funds."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - provider_id
+                - meter_number
+                - meter_type
+                - amount_ngn
+                - reference
+                - quoted_price_ngn
+              properties:
+                provider_id: *a7
+                meter_number: *a8
+                meter_type: *a9
+                amount_ngn: *a10
+                reference:
+                  type: string
+                  example: my-purchase-001
+                  description: Required unique reference. 1–100 letters, digits, hyphens or
+                    underscores. Reuse the same reference and identical fields
+                    when retrying.
+                quoted_price_ngn: *a3
+              additionalProperties: false
+            example:
+              provider_id: 6
+              meter_number: "10123456789"
+              meter_type: prepaid
+              amount_ngn: 5000
+              reference: my-purchase-001
+              quoted_price_ngn: 5100
+      responses:
+        "200":
+          description: Successful API response. For purchases, inspect status to determine
+            the delivery outcome.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UtilityOrder"
+              example:
+                id: UT_example_001
+                reference: my-purchase-001
+                service: electricity
+                status: successful
+                price_ngn: 5100
+                refunded: false
+                created_at: 2026-12-31T12:00:00Z
+                updated_at: 2026-12-31T12:00:01Z
+                token: 1234-5678-9012-3456-7890
+        "400": *a1
+        "401": *a1
+        "402": *a1
+        "409": *a1
+        "503": *a1
+  /utilities/cable/quote:
+    post:
+      operationId: quotecablePurchase
+      summary: Quote an cable TV purchase
+      tags:
+        - Utilities
+      security: *a2
+      description: Returns the total naira wallet charge including the configured
+        service fee. Does not place an order. Prices are checked again when
+        purchasing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - provider
+                - plan_id
+                - smartcard
+              properties:
+                provider:
+                  &a11
+                  type: string
+                  example: dstv
+                  description: Provider from the cable catalog.
+                plan_id:
+                  &a12
+                  type: string
+                  example: dstv-padi
+                  description: Plan ID from the cable catalog.
+                smartcard:
+                  &a13
+                  type: string
+                  example: "1234567890"
+            example:
+              provider: dstv
+              plan_id: dstv-padi
+              smartcard: "1234567890"
+      responses:
+        "200":
+          description: Successful API response. For purchases, inspect status to determine
+            the delivery outcome.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - price_ngn
+                properties:
+                  price_ngn: *a3
+              example:
+                price_ngn: 4680
+        "400": *a1
+        "401": *a1
+        "402": *a1
+        "409": *a1
+        "503": *a1
+  /utilities/cable/orders:
+    post:
+      operationId: purchasecable
+      summary: Purchase cable TV
+      tags:
+        - Utilities
+      security: *a2
+      description: "Debits your wallet once and places the purchase. Obtain
+        quoted_price_ngn from the quote endpoint. The same reference and identical
+        request return the original order; changed details return 409. After a
+        timeout, retrieve by reference before retrying. processing or review is
+        not a confirmed failure: funds remain reserved while the outcome is
+        checked. Confirmed failures are refunded once. Test API keys simulate
+        delivery without using provider funds."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - provider
+                - plan_id
+                - smartcard
+                - reference
+                - quoted_price_ngn
+              properties:
+                provider: *a11
+                plan_id: *a12
+                smartcard: *a13
+                reference:
+                  type: string
+                  example: my-purchase-001
+                  description: Required unique reference. 1–100 letters, digits, hyphens or
+                    underscores. Reuse the same reference and identical fields
+                    when retrying.
+                quoted_price_ngn: *a3
+              additionalProperties: false
+            example:
+              provider: dstv
+              plan_id: dstv-padi
+              smartcard: "1234567890"
+              reference: my-purchase-001
+              quoted_price_ngn: 4680
+      responses:
+        "200":
+          description: Successful API response. For purchases, inspect status to determine
+            the delivery outcome.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UtilityOrder"
+              example:
+                id: UT_example_001
+                reference: my-purchase-001
+                service: cable
+                status: successful
+                price_ngn: 4680
+                refunded: false
+                created_at: 2026-12-31T12:00:00Z
+                updated_at: 2026-12-31T12:00:01Z
+        "400": *a1
+        "401": *a1
+        "402": *a1
+        "409": *a1
+        "503": *a1
+  /utilities/electricity/verify:
+    post:
+      operationId: verifyelectricityCustomer
+      summary: Verify electricity customer
+      tags:
+        - Utilities
+      security: *a2
+      description: Verify the meter or smartcard before purchasing and ask the
+        customer to confirm the returned name. Does not debit your wallet.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - provider_id
+                - meter_number
+                - meter_type
+              properties:
+                provider_id: *a7
+                meter_number: *a8
+                meter_type: *a9
+            example:
+              provider_id: 6
+              meter_number: "10123456789"
+              meter_type: prepaid
+      responses:
+        "200":
+          description: Successful API response. For purchases, inspect status to determine
+            the delivery outcome.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - customer_name
+                properties:
+                  customer_name:
+                    type: string
+                  address:
+                    type: string
+                    description: Included when available.
+              example:
+                customer_name: EXAMPLE CUSTOMER
+                address: Example address
+        "400": *a1
+        "401": *a1
+        "402": *a1
+        "409": *a1
+        "503": *a1
+  /utilities/cable/verify:
+    post:
+      operationId: verifycableCustomer
+      summary: Verify cable TV customer
+      tags:
+        - Utilities
+      security: *a2
+      description: Verify the meter or smartcard before purchasing and ask the
+        customer to confirm the returned name. Does not debit your wallet.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - provider
+                - smartcard
+              properties:
+                provider: *a11
+                smartcard: *a13
+            example:
+              provider: dstv
+              smartcard: "1234567890"
+      responses:
+        "200":
+          description: Successful API response. For purchases, inspect status to determine
+            the delivery outcome.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - customer_name
+                properties:
+                  customer_name:
+                    type: string
+                  address:
+                    type: string
+                    description: Included when available.
+              example:
+                customer_name: EXAMPLE CUSTOMER
+        "400": *a1
+        "401": *a1
+        "402": *a1
+        "409": *a1
+        "503": *a1
+  /utilities/orders:
+    get:
+      operationId: listUtilityOrders
+      summary: List utility orders
+      tags:
+        - Utilities
+      security: *a2
+      description: Lists only your orders in the API key’s mode, newest first. Pass
+        reference to find an order after a timeout.
+      parameters:
+        - in: query
+          name: reference
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Successful API response. For purchases, inspect status to determine
+            the delivery outcome.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - orders
+                properties:
+                  orders:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/UtilityOrder"
+              example:
+                orders:
+                  - &a14
+                    id: UT_example_001
+                    reference: my-purchase-001
+                    service: airtime
+                    status: successful
+                    price_ngn: 1100
+                    refunded: false
+                    created_at: 2026-12-31T12:00:00Z
+                    updated_at: 2026-12-31T12:00:01Z
+        "400": *a1
+        "401": *a1
+        "402": *a1
+        "409": *a1
+        "503": *a1
+  "/utilities/orders/{id}":
+    get:
+      operationId: retrieveUtilityOrder
+      summary: Retrieve a utility order
+      tags:
+        - Utilities
+      security: *a2
+      description: Returns the stored purchase outcome. OnePanel checks known pending
+        provider references in the background every 30 seconds. Unknown outcomes
+        require support review; do not place another order with a new reference.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            example: UT_example_001
+      responses:
+        "200":
+          description: Successful API response. For purchases, inspect status to determine
+            the delivery outcome.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UtilityOrder"
+              example: *a14
+        "400": *a1
+        "401": *a1
+        "402": *a1
+        "409": *a1
+        "503": *a1
   /virtual-numbers/rentals/catalog:
     get:
       operationId: listNumberRentalCountries
@@ -1256,6 +1979,57 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    UtilityOrder:
+      type: object
+      required:
+        - id
+        - reference
+        - service
+        - status
+        - price_ngn
+        - refunded
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          example: UT_example_001
+        reference:
+          type: string
+          example: my-purchase-001
+        service:
+          type: string
+          enum:
+            - airtime
+            - electricity
+            - cable
+        status:
+          type: string
+          enum:
+            - processing
+            - successful
+            - failed
+            - review
+        price_ngn:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+          description: Amount in Nigerian naira, not kobo.
+        refunded:
+          type: boolean
+        token:
+          type: string
+          description: Prepaid electricity token, included only when available. Test
+            tokens are not redeemable.
+        message:
+          type: string
+          description: Included for failed purchases or purchases requiring review.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
     RentalQuoteRequest:
       type: object
       properties:

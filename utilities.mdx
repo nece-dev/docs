@@ -1,0 +1,97 @@
+---
+title: 'Airtime, electricity and cable TV'
+description: 'Vend airtime, electricity tokens and cable subscriptions through OnePanel.'
+---
+
+Use your OnePanel API key and wallet for all three services. All amounts are in **Nigerian naira**, including quotes and purchase responses.
+
+## Purchase flow
+
+1. Fetch the service catalog.
+2. For electricity or cable, verify the meter or smartcard and confirm the customer name.
+3. Request a quote with the purchase details.
+4. Submit those details with a unique `reference` and the returned `quoted_price_ngn`.
+5. Check the order's `status`. For prepaid electricity, display the returned `token` to the customer.
+
+| Service | Catalog | Verify | Quote | Purchase |
+| --- | --- | --- | --- | --- |
+| Airtime | `GET /utilities/airtime/catalog` | — | `POST /utilities/airtime/quote` | `POST /utilities/airtime/orders` |
+| Electricity | `GET /utilities/electricity/catalog` | `POST /utilities/electricity/verify` | `POST /utilities/electricity/quote` | `POST /utilities/electricity/orders` |
+| Cable TV | `GET /utilities/cable/catalog` | `POST /utilities/cable/verify` | `POST /utilities/cable/quote` | `POST /utilities/cable/orders` |
+
+All paths use the base URL `https://api.onepanel.ng/api/v1`. The **Utilities** section in the API reference contains request and response examples for every endpoint.
+
+## Quote and purchase airtime
+
+```bash
+curl --request POST 'https://api.onepanel.ng/api/v1/utilities/airtime/quote' \
+  --header 'X-API-Key: <api-key>' \
+  --header 'Content-Type: application/json' \
+  --data '{"network":"MTN","phone":"08012345678","amount_ngn":1000}'
+```
+
+Example quote with a ₦100 flat service fee:
+
+```json
+{"price_ngn":1100}
+```
+
+```bash
+curl --request POST 'https://api.onepanel.ng/api/v1/utilities/airtime/orders' \
+  --header 'X-API-Key: <api-key>' \
+  --header 'Content-Type: application/json' \
+  --data '{"network":"MTN","phone":"08012345678","amount_ngn":1000,"reference":"airtime-example-001","quoted_price_ngn":1100}'
+```
+
+```json
+{
+  "id": "UT_example_001",
+  "reference": "airtime-example-001",
+  "service": "airtime",
+  "status": "successful",
+  "price_ngn": 1100,
+  "refunded": false,
+  "created_at": "2026-12-31T12:00:00Z",
+  "updated_at": "2026-12-31T12:00:01Z"
+}
+```
+
+`amount_ngn` is the airtime or electricity amount requested. `price_ngn` is your total wallet charge, including the service fee. Cable quotes use the plan price. A fee may be a percentage or a flat naira addition; fetch a fresh quote instead of hardcoding a fee. Provider discounts, if any, do not change the airtime face value. Electricity units and applicable utility deductions are determined by the distribution company.
+
+## Electricity and cable
+
+Use `provider_id` from the electricity catalog, plus `meter_number` and `meter_type` (`prepaid` or `postpaid`). The purchase also requires `amount_ngn`.
+
+For cable, use `provider` and `plan_id` from the catalog, and the customer's `smartcard`. Verification requires `provider` and `smartcard` only.
+
+A successful prepaid electricity response includes `token`. If the provider confirms a purchase without returning its token, the order remains in `review` until delivery can be confirmed. Postpaid electricity does not return a recharge token.
+
+## Retrieve orders and handle retries
+
+```bash
+curl 'https://api.onepanel.ng/api/v1/utilities/orders?reference=airtime-example-001' \
+  --header 'X-API-Key: <api-key>'
+```
+
+Use `GET /utilities/orders/{id}` for one order. The list supports `limit` (1–100, default 50) and `offset` (default 0).
+
+| Status | Meaning |
+| --- | --- |
+| `processing` | Purchase submitted; wait for the outcome. |
+| `successful` | Delivery confirmed. |
+| `failed` | Failure confirmed; the wallet charge has been refunded. |
+| `review` | Outcome is uncertain or the electricity token is missing. Funds remain reserved while support checks it. |
+
+Keep the same `reference` and identical request fields when retrying a purchase. Changing the details or quoted price with an existing reference returns `409`. A price change on a new purchase also returns `409`; get a new quote first.
+
+<Warning>
+A timeout is not a confirmed failure. Look up the original reference and do not submit a new reference while the order is `processing` or `review`. Purchases cannot be cancelled through this API.
+</Warning>
+
+Known pending provider references are checked every 30 seconds. If no provider reference was returned, support must confirm the outcome before resolving it. Utility purchase webhooks are not currently emitted; poll the order endpoint for updates.
+
+## Test mode
+
+Use a test API key to simulate purchases without spending live wallet or provider funds. Airtime supports the same network names. The test electricity provider is `6`; the test cable plan is `test-cable` with provider `dstv` and a ₦1,000 base price. The configured service fee still applies. Test verification returns `TEST CUSTOMER` and test prepaid tokens start with `TEST-` and cannot be redeemed.
+
+Orders and balances are isolated between live and test modes. A disabled live service can still be tested. Test catalogs are fixtures, not a copy of the live provider inventory.
