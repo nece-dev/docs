@@ -9,7 +9,7 @@ Test mode is a sandbox that behaves like the live API without moving real airtim
 
 - **Test keys** start with `qd_test_` and only ever see sandbox data. **Live keys** start with `qd_live_` and only see live data. A key can never cross into the other mode.
 - Test wallets start with **₦50,000 in fake funds**. Top up more any time, or reset the sandbox to start over.
-- Test purchases validate exactly like live ones (known plan, fee covered) but never call a carrier and need no connected SIM.
+- Test purchases validate the selected source, plan and wallet charge but never call a carrier and need no connected SIM.
 - Webhooks still fire for test purchases, with `"mode": "test"` in the payload — so you can test your receiver end to end.
 
 ## Try it in the dashboard
@@ -27,10 +27,12 @@ Generate a test key under **Settings → API Keys → Test keys**, then call the
 curl https://api.onepanel.ng/api/v1/purchase \
   -H "Content-Type: application/json" \
   -H "X-API-Key: qd_test_YOUR_TEST_KEY" \
-  -d '{"carrier": "mtn", "plan_id": "1684", "recipient": "08031234567", "reference": "order-test-0001"}'
+  -d '{"carrier": "mtn", "plan_id": "DP_mtn_101", "quoted_price_ngn": 500, "data_source": "onepanel", "recipient": "08031234567", "reference": "order-test-0001"}'
 ```
 
-Test responses carry `"mode": "test"` and `"simulated": true`, and test transaction IDs start with `TST_`.
+Select OnePanel wallet through `PUT /settings/data-source` with `{"source":"onepanel"}` for this example. Fetch `/data/plans?carrier=mtn` with your test key and replace `quoted_price_ngn` with its current amount including markup. Hosted-SIM testing uses that source’s catalog instead.
+
+Test responses carry `"mode": "test"` and `"simulated": true`, and hosted-SIM test transaction IDs start with `TST_`; OnePanel wallet test transaction IDs start with `UT_`.
 
 <Note>
   References are scoped per mode: you can reuse `order-test-0001` later as a live reference without colliding with your sandbox history.

@@ -11,16 +11,20 @@ Sign in to OnePanel, open **Settings → API keys**, and create a key. The raw k
   Never put an API key in browser JavaScript, mobile app source, a public repository, or a client-visible URL.
 </Warning>
 
+Your default data source is OnePanel wallet if you have no registered SIMs, or hosted SIMs if you do. Choose a source under **Settings → Data source**, or use `PUT /settings/data-source`. See [Buy data](/buy-data).
+
 ## 2. List supported networks
 
 ```bash
-curl https://api.onepanel.ng/api/v1/networks
+curl https://api.onepanel.ng/api/v1/networks \
+  -H "X-API-Key: $ONEPANEL_API_KEY"
 ```
 
 ## 3. Fetch a current catalog
 
 ```bash
-curl "https://api.onepanel.ng/api/v1/data/plans?carrier=mtn"
+curl "https://api.onepanel.ng/api/v1/data/plans?carrier=mtn" \
+  -H "X-API-Key: $ONEPANEL_API_KEY"
 ```
 
 Use the returned `id` as the `plan_id` in a purchase request. Catalog IDs and prices can change.
@@ -33,17 +37,19 @@ curl -X POST https://api.onepanel.ng/api/v1/purchase \
   -H "Content-Type: application/json" \
   -d '{
     "carrier": "mtn",
-    "plan_id": "1650",
+    "plan_id": "DP_mtn_213",
+    "quoted_price_ngn": 530,
+    "data_source": "onepanel",
     "recipient": "07068765000",
     "reference": "order-2026-0001"
   }'
 ```
 
-`reference` is optional but recommended. It must be unique per account. If a request times out, retrying with the same reference returns the original transaction instead of creating a second purchase.
+For this OnePanel wallet example, use the actual `plan_id` and `quoted_price_ngn` from your catalog; ₦530 is illustrative. `reference` is required for OnePanel wallet and recommended for hosted SIMs. It must be unique per account and mode. If a request times out, retrying with the same reference returns the original transaction instead of creating a second purchase.
 
 OnePanel can also call your server when a purchase succeeds or fails. See [Webhooks](/webhooks), and [Buy data](/buy-data) for every request field and response.
 
-Every successful purchase charges the configured flat platform fee of **₦2**. The account must have sufficient wallet balance and an active connected SIM for the selected carrier.
+OnePanel wallet purchases charge your OnePanel wallet for the full plan price, including the configured data markup. No SIM is needed. Hosted-SIM purchases retain their existing SIM funding and platform fee.
 
 ## 5. Check transaction history
 

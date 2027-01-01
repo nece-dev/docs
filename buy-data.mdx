@@ -1,113 +1,152 @@
 ---
 title: Buy data
-description: Buy a data plan for any MTN or Glo number, with the exact request and every response.
+description: Vend from your OnePanel wallet or hosted SIMs using the same data API.
 ---
 
-Buying data is one call: pick a plan from the catalogue, then send the plan ID and the recipient's number. OnePanel delivers it through one of your connected SIMs and tells you the result.
+Your business chooses its data source once. The same plan, purchase and transaction endpoints work with **OnePanel wallet** or **hosted SIMs**.
 
-## 1. Choose a plan
+## Choose your data source
+
+Open **Settings → Data source** or use the selector on **Buy Data**. You can also configure it through the API:
 
 ```bash
-curl "https://api.onepanel.ng/api/v1/data/plans?carrier=mtn"
+curl -X PUT 'https://api.onepanel.ng/api/v1/settings/data-source' \
+  -H 'X-API-Key: <api-key>' \
+  -H 'Content-Type: application/json' \
+  -d '{"source":"onepanel"}'
 ```
 
-Each plan has an `id`. You send that as `plan_id` when you buy. The plan decides the price, so you never send an amount.
+```json
+{"source":"onepanel","effective_source":"onepanel","has_hosted_sims":false}
+```
 
-## 2. Buy it
+`GET /settings/data-source` returns the same fields without changing anything.
+
+| Preference | Behaviour |
+| --- | --- |
+| `auto` (default) | Uses hosted SIMs if your business has any registered SIMs; otherwise uses OnePanel wallet. |
+| `onepanel` | Uses your OnePanel wallet. No SIM hosting is required, even if you also own SIMs. |
+| `hosted_sim` | Uses your registered SIMs and their funding settings. Requires a usable SIM for live purchases. |
+
+This is an account-wide preference shared by your dashboard and all live and test API keys. A disconnected SIM does **not** cause automatic switching. Removing every SIM changes the `auto` default to OnePanel wallet. Explicit choices remain until you change them.
+
+## Fetch plans
 
 ```bash
-curl -X POST https://api.onepanel.ng/api/v1/data/purchase \
-  -H "X-API-Key: qd_live_your_api_key" \
-  -H "Content-Type: application/json" \
+curl 'https://api.onepanel.ng/api/v1/data/plans?carrier=mtn' \
+  -H 'X-API-Key: <api-key>'
+```
+
+Illustrative OnePanel wallet plan with the configured markup included:
+
+```json
+[
+  {
+    "id": "DP_mtn_213",
+    "name": "1GB",
+    "amount": "530.00",
+    "validity": "14 days",
+    "description": "1GB",
+    "category": "gifting",
+    "sub_category": "gifting",
+    "action": null,
+    "carrier": "mtn"
+  }
+]
+```
+
+`amount` is **naira**, not kobo. Use the exact returned `id`; OnePanel wallet IDs begin with `DP_` and cannot be used with hosted SIMs. After changing source, fetch plans again. Prices and availability can change.
+
+`GET /bundles` is an alias. Both support `carrier`, `category` and `q`. `GET /bundles/categories?carrier=mtn` lists categories from the selected source. `GET /networks` identifies supported networks. **All catalog calls require authentication** so OnePanel can select your business's source.
+
+## Purchase through OnePanel
+
+```bash
+curl -X POST 'https://api.onepanel.ng/api/v1/data/purchase' \
+  -H 'X-API-Key: <api-key>' \
+  -H 'Content-Type: application/json' \
   -d '{
-    "carrier": "mtn",
-    "plan_id": "1684",
-    "recipient": "08031234567",
-    "reference": "order-2026-0001"
+    "carrier":"mtn",
+    "plan_id":"DP_mtn_213",
+    "recipient":"08012345678",
+    "reference":"data-order-001",
+    "quoted_price_ngn":530,
+    "data_source":"onepanel"
   }'
 ```
-
-`POST /purchase` does the same thing. The two paths are interchangeable.
-
-### Request fields
-
-| Field | Required | Description |
-| --- | --- | --- |
-| `carrier` | Yes, unless you send `network_id` | `mtn`, `glo` or `airtel`. |
-| `network_id` | Alternative to `carrier` | `1` for MTN, `2` for Glo, `3` for Airtel. `4` (9mobile) is not supported yet. |
-| `plan_id` | Yes | The plan's `id` from the catalogue. |
-| `recipient` | Yes | The Nigerian number that receives the data. You can send it as `phone` instead. |
-| `reference` | Recommended | Your own unique ID for this purchase, up to 128 characters. Sending the same reference again never buys twice. You can also send it as `customer_reference` or `idempotency_key`. |
-| `sim_id` | No | Force a specific connected SIM. If you leave it out, OnePanel picks one that has enough airtime. |
-
-<Note>
-  Any `amount` you send is ignored. The price always comes from the plan in the catalogue.
-</Note>
-
-## Responses
-
-### Success: HTTP 200
 
 ```json
 {
   "success": true,
+  "tx_id": "UT_example_data_001",
+  "transaction_id": "UT_example_data_001",
+  "reference": "data-order-001",
   "status": "Success",
-  "tx_id": "TX_MTN_8F32A1BC",
-  "transaction_id": "TX_MTN_8F32A1BC",
-  "reference": "order-2026-0001",
-  "message": "Successfully activated 3.2GB 2-Day Plan for +234 08031234567 (Ref: 88b3fa64-621f-59b8-9a3a-5f7782cc7ee5)",
-  "ussd_fallback": "*312*1684#"
+  "price_ngn": 530,
+  "refunded": false,
+  "message": "Data purchase successful",
+  "mode": "live",
+  "simulated": false
 }
 ```
 
-The data has been delivered. `tx_id` is our ID for the transaction, and the same ID appears in your transaction list and in webhooks.
+Copy `quoted_price_ngn` from the plan's `amount`. OnePanel checks it again before charging. The full plan price includes the data service markup—either a percentage or a flat naira addition—and is deducted from your wallet. There is no extra hosted-SIM platform fee on a OnePanel wallet purchase. The example price is illustrative; always use your current catalog.
 
-### The carrier refused it: HTTP 400
+## Purchase through hosted SIMs
+
+Choose `hosted_sim` (or `auto` when you have registered SIMs), then use a plan from that catalog:
 
 ```json
 {
-  "success": false,
-  "status": "Failed",
-  "tx_id": "TX_MTN_C41D9E02",
-  "transaction_id": "TX_MTN_C41D9E02",
-  "reference": "order-2026-0001",
-  "message": "We couldn’t complete your request at the moment. Please try again",
-  "ussd_fallback": "*312*1684#"
+  "carrier": "mtn",
+  "plan_id": "1684",
+  "recipient": "08012345678",
+  "reference": "hosted-order-001",
+  "data_source": "hosted_sim"
 }
 ```
 
-Nothing was delivered. When the failure came from MTN, Glo or Airtel, `message` is **the carrier's own reply, word for word**, so you and your customer can see it was the provider that refused. When the cause was on our side (for example, none of your SIMs has enough airtime), the message says so. Your fee is refunded to your wallet.
+Your existing SIM selection, SIM funding method and platform fee apply. `sim_id` optionally selects a specific hosted SIM. Wallet-data markup does not affect these purchases. Live hosted-SIM purchases require a connected, funded SIM.
 
-<Tip>
-  `ussd_fallback` is the USSD code the plan owner can dial on the SIM to buy the same plan by hand.
-</Tip>
+## Request fields
 
-### Other responses
+| Field | Use |
+| --- | --- |
+| `carrier` | Network from `/networks`. Alternatively use `network_id`: 1 MTN, 2 Glo, 3 Airtel, 4 9mobile. Availability depends on source. |
+| `plan_id` | Exact plan ID from your current catalog. |
+| `recipient` | Eleven-digit Nigerian phone number starting with `0`. `phone` is an alias. |
+| `reference` | Required for OnePanel wallet; recommended for hosted SIMs. OnePanel wallet allows 1–100 letters, digits, underscores or hyphens; hosted SIMs allow up to 128 characters. |
+| `quoted_price_ngn` | Required for OnePanel wallet; current catalog amount in naira. |
+| `data_source` | Optional expected-source guard (`onepanel` or `hosted_sim`). A mismatch returns `409`; this does not override your account preference. |
+| `sim_id` | Hosted SIMs only; rejected for OnePanel wallet. |
 
-| Status | When | Body |
-| --- | --- | --- |
-| `400` | The request is invalid: no `carrier` or `network_id`, no `plan_id`, a plan that doesn't exist for that carrier, or a `reference` longer than 128 characters. | `{ "message": "plan_id is required" }` |
-| `401` | The API key is missing, wrong or revoked. | `{ "message": "Missing or invalid authorization token" }` |
-| `402` | Your wallet can't cover the platform fee. Fund the wallet and retry. | `{ "message": "Insufficient wallet balance to cover the transaction fee. Please fund your wallet." }` |
-| `409` | You bought the same plan for the same number in the last 60 seconds. This stops accidental double purchases. | `{ "message": "You just purchased this same plan for this recipient…", "tx_id": "TX_MTN_…" }` |
-| `409` or `200` | You reused a `reference` (see below). | The original purchase, with `"idempotent": true`. |
+`POST /purchase` and `POST /data/purchase` are aliases. `product_code` is an alias for `plan_id`; `customer_reference` and `idempotency_key` are aliases for `reference`. A legacy `amount` field does not set the purchase price.
 
-## A success can be corrected afterwards
+## Outcomes, history and safe retries
 
-For Glo, a `Success` answer means the order was accepted. OnePanel confirms it with Glo straight afterwards, and in the rare case Glo reports the order failed, the transaction changes to `Failed`, your fee is refunded, and you receive a `purchase.failed` [webhook](/webhooks). Use webhooks, or check `GET /transactions`, before you treat a purchase as final.
+- **Success:** purchase confirmed. For hosted Glo, subsequent carrier verification can still correct the result.
+- **Pending:** the result is still being confirmed or needs support review. Funds remain reserved. Do not place a replacement order.
+- **Failed:** a confirmed OnePanel wallet failure refunds the wallet charge once. Hosted failures use the existing platform-fee refund flow.
 
-## Safe retries with `reference`
+Always inspect `status`, not just HTTP status or `success`. OnePanel wallet can return HTTP `200` with `Failed` and `refunded: true`. Validation errors use `400`; insufficient funds use `402`; source changes, price changes and reference conflicts use `409`.
 
-Always send a `reference`. If your request times out or the connection drops, send the **same** request again with the **same** reference:
+Retrieve the same transaction in your dashboard or through the API:
 
-- If the first attempt succeeded, you get HTTP **200** with the original transaction and `"idempotent": true`.
-- If it failed, you get HTTP **409** with the original transaction, also marked `"idempotent": true`. Use a new reference to try again.
-- If nothing was recorded, the purchase simply runs once.
+```bash
+curl 'https://api.onepanel.ng/api/v1/transactions?reference=data-order-001' \
+  -H 'X-API-Key: <api-key>'
+```
+
+`GET /transactions/{id}` returns its details and the latest OnePanel response. Repeating an **identical request** with the same reference returns its existing outcome, even if you changed source afterwards. Changed request fields with an existing reference are rejected. Concurrent requests may receive `409` while the first is processing.
 
 <Warning>
-  A timeout does not tell you the purchase failed. Retry with the same reference, or check `GET /transactions`, before sending a new reference. A new reference creates a second purchase.
+A timeout is not a failed purchase. Keep the original reference and request fields. Never switch sources or create a new reference to retry an uncertain result. If no transaction is visible yet, the request may still be processing; contact support if it remains unresolved.
 </Warning>
 
-## Get the result without polling
+After a definitive validation rejection or refunded failure, use a new reference for a corrected purchase. Completed OnePanel wallet purchases emit the existing `purchase.success` and `purchase.failed` [webhooks](/webhooks). Events include the transaction ID, your reference, network, plan, recipient, naira amount, status, mode and refund state. Raw provider responses remain admin-only.
 
-OnePanel can call your server the moment a purchase succeeds or fails. See [Webhooks](/webhooks).
+## Test without spending real money
+
+Test keys use the same source preference but separate balances and transactions. OnePanel wallet's test catalog has `DP_mtn_101` (₦500 base, 1GB/30 days) and `DP_glo_102` (₦1,000 base, 2GB/7 days), plus the configured data markup. Fetch the catalog to obtain the current total.
+
+Test purchases never call OnePanel wallet or a carrier. Recipients ending in `0000` simulate a decline and refund. Test OnePanel wallet IDs begin with `UT_`; responses have `mode: "test"` and `simulated: true`. Hosted-SIM sandbox behaviour remains available when selected.

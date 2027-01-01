@@ -18,6 +18,101 @@ tags:
   - name: Sandbox
   - name: Number rentals
 paths:
+  /settings/data-source:
+    get:
+      operationId: getDataSource
+      summary: Get business data source
+      tags:
+        - Account
+      security:
+        &a1
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      description: Account-wide setting shared by live and test API keys and the
+        dashboard. Auto selects hosted_sim when any SIM is registered, even if
+        disconnected; otherwise onepanel.
+      responses:
+        "200":
+          description: Configured preference and effective source.
+          content:
+            application/json:
+              schema:
+                &a2
+                type: object
+                required:
+                  - source
+                  - effective_source
+                  - has_hosted_sims
+                properties:
+                  source:
+                    type: string
+                    enum:
+                      - auto
+                      - hosted_sim
+                      - onepanel
+                  effective_source:
+                    type: string
+                    enum:
+                      - hosted_sim
+                      - onepanel
+                  has_hosted_sims:
+                    type: boolean
+              example:
+                source: auto
+                effective_source: onepanel
+                has_hosted_sims: false
+        "401":
+          &a3
+          description: Invalid request, insufficient funds, price/source conflict, or
+            unavailable catalog.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Data source changed. Reload plans before purchasing
+    put:
+      operationId: setDataSource
+      summary: Set business data source
+      tags:
+        - Account
+      security: *a1
+      description: Changes catalogs and future purchases for your business only.
+        Existing orders and references retain their original source. Refresh the
+        catalog after saving.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - source
+              properties:
+                source:
+                  type: string
+                  enum:
+                    - auto
+                    - hosted_sim
+                    - onepanel
+            example:
+              source: onepanel
+      responses:
+        "200":
+          description: Saved preference.
+          content:
+            application/json:
+              schema: *a2
+              example:
+                source: onepanel
+                effective_source: onepanel
+                has_hosted_sims: false
+        "400": *a3
+        "401": *a3
   /utilities/airtime/catalog:
     get:
       operationId: listAirtimeNetworks
@@ -1021,122 +1116,307 @@ paths:
     get:
       operationId: listNetworks
       summary: List supported networks
-      tags: [Catalog]
-      security: []
+      tags:
+        - Catalog
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
       responses:
-        '200':
+        "200":
           description: Available network catalog.
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Network'
+                  $ref: "#/components/schemas/Network"
+              example:
+                - id: mtn
+                  name: MTN Nigeria
+                  purchase_supported: true
+        "401":
+          &a1
+          description: Invalid request, insufficient funds, price/source conflict, or
+            unavailable catalog.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Data source changed. Reload plans before purchasing
+        "503": *a1
+      description: Authenticated catalog for your business data source. Automatic uses
+        registered hosted SIMs when present, otherwise OnePanel wallet. Explicit
+        preferences take priority. Prices are in naira. Refresh the catalog after
+        changing source. A disconnected SIM does not change the automatic source.
   /bundles:
     get:
       operationId: listBundles
       summary: List data plans
-      tags: [Catalog]
-      security: []
+      tags:
+        - Catalog
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
       parameters:
         - name: carrier
           in: query
-          schema: { type: string, example: mtn }
+          schema:
+            type: string
+            example: mtn
         - name: category
           in: query
-          schema: { type: string, example: Monthly }
+          schema:
+            type: string
+            example: Monthly
         - name: q
           in: query
-          schema: { type: string, example: 1GB }
+          schema:
+            type: string
+            example: 1GB
       responses:
-        '200':
+        "200":
           description: Current plan catalog.
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Bundle'
+                  $ref: "#/components/schemas/Bundle"
+              example:
+                - id: DP_mtn_213
+                  name: 1GB
+                  amount: "530.00"
+                  validity: 14 days
+                  description: 1GB
+                  category: gifting
+                  sub_category: gifting
+                  action: null
+                  carrier: mtn
+        "401":
+          &a1
+          description: Invalid request, insufficient funds, price/source conflict, or
+            unavailable catalog.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Data source changed. Reload plans before purchasing
+        "503": *a1
+      description: Authenticated catalog for your business data source. Automatic uses
+        registered hosted SIMs when present, otherwise OnePanel wallet. Explicit
+        preferences take priority. Prices are in naira. Refresh the catalog after
+        changing source. A disconnected SIM does not change the automatic source.
   /bundles/categories:
     get:
       operationId: listBundleCategories
       summary: List plan categories
-      tags: [Catalog]
-      security: []
+      tags:
+        - Catalog
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
       parameters:
         - name: carrier
           in: query
-          schema: { type: string, example: mtn }
+          schema:
+            type: string
+            example: mtn
       responses:
-        '200':
+        "200":
           description: Available plan categories.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  categories:
+                    type: array
+                    items:
+                      type: string
+              example:
+                categories:
+                  - gifting
+                  - sme
+        "401":
+          &a1
+          description: Invalid request, insufficient funds, price/source conflict, or
+            unavailable catalog.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Data source changed. Reload plans before purchasing
+        "503": *a1
+      description: Authenticated catalog for your business data source. Automatic uses
+        registered hosted SIMs when present, otherwise OnePanel wallet. Explicit
+        preferences take priority. Prices are in naira. Refresh the catalog after
+        changing source. A disconnected SIM does not change the automatic source.
   /data/plans:
     get:
       operationId: listDataPlans
       summary: List data plans
-      description: Stable alias of `/bundles`. Use a plan's `id` as `plan_id` when you buy.
-      tags: [Catalog]
-      security: []
+      description: Authenticated catalog for your business data source. Automatic uses
+        registered hosted SIMs when present, otherwise OnePanel wallet. Explicit
+        preferences take priority. Prices are in naira. Refresh the catalog after
+        changing source. A disconnected SIM does not change the automatic source.
+      tags:
+        - Catalog
+      security:
+        - ApiKeyAuth: []
+        - BearerAuth: []
       parameters:
         - name: carrier
           in: query
-          schema: { type: string, enum: [mtn, glo, airtel], example: mtn }
+          schema:
+            type: string
+            enum:
+              - mtn
+              - glo
+              - airtel
+              - 9mobile
+              - all
+            example: mtn
+        - name: category
+          in: query
+          schema:
+            type: string
+            example: sme
+        - name: q
+          in: query
+          schema:
+            type: string
+            example: 1GB
       responses:
-        '200':
+        "200":
           description: Available plans.
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Bundle'
+                  $ref: "#/components/schemas/Bundle"
+              example:
+                - id: DP_mtn_213
+                  name: 1GB
+                  amount: "530.00"
+                  validity: 14 days
+                  description: 1GB
+                  category: gifting
+                  sub_category: gifting
+                  action: null
+                  carrier: mtn
+        "401":
+          &a1
+          description: Invalid request, insufficient funds, price/source conflict, or
+            unavailable catalog.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Data source changed. Reload plans before purchasing
+        "503": *a1
   /purchase:
     post:
       operationId: purchaseData
       summary: Buy data
-      description: >
-        Buys a catalogue plan for a recipient through one of your connected SIMs. The plan sets the
-        price (any `amount` you send is ignored). Send a unique `reference` so a retry can never buy
-        twice. See the Buy data guide for the full flow.
-      tags: [Purchases]
+      description: Purchases from your business data source. OnePanel wallet requires
+        reference and quoted_price_ngn matching the current catalog amount; the
+        full plan price (including markup) is charged to your OnePanel wallet.
+        Hosted SIM purchases use the existing SIM funding and platform fee.
+        data_source is an optional expected-source guard, not a per-request
+        override. DP_ plan IDs cannot be used with hosted SIMs. Identical retries
+        keep the original order even if you subsequently change source. Pending is
+        not confirmed delivery. Never switch sources to retry an uncertain
+        purchase.
+      tags:
+        - Purchases
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PurchaseRequest'
+              $ref: "#/components/schemas/PurchaseRequest"
             example:
               carrier: mtn
-              plan_id: '1684'
-              recipient: '08031234567'
-              reference: order-2026-0001
+              plan_id: DP_mtn_213
+              recipient: "08012345678"
+              reference: data-order-001
+              quoted_price_ngn: 530
+              data_source: onepanel
       responses:
-        '200':
-          description: >
-            The data was delivered. Also returned when you repeat a `reference` whose first
-            purchase succeeded (the body then carries `idempotent: true`).
+        "200":
+          description: "Inspect status: Success confirms delivery, Pending awaits
+            confirmation, and a OnePanel wallet Failed response confirms the wallet
+            refund. An identical retry returns the original outcome."
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/PurchaseResponse' }
-              example:
-                success: true
-                status: Success
-                tx_id: TX_MTN_8F32A1BC
-                transaction_id: TX_MTN_8F32A1BC
-                reference: order-2026-0001
-                message: 'Successfully activated 3.2GB 2-Day Plan for +234 08031234567 (Ref: 88b3fa64-621f-59b8-9a3a-5f7782cc7ee5)'
-                ussd_fallback: '*312*1684#'
-        '400':
+              schema:
+                $ref: "#/components/schemas/PurchaseResponse"
+              examples:
+                successful:
+                  value:
+                    success: true
+                    tx_id: UT_example_data_001
+                    transaction_id: UT_example_data_001
+                    reference: data-order-001
+                    status: Success
+                    price_ngn: 530
+                    refunded: false
+                    message: Data purchase successful
+                    mode: live
+                    simulated: false
+                pending:
+                  value:
+                    success: false
+                    tx_id: UT_example_data_001
+                    transaction_id: UT_example_data_001
+                    reference: data-order-001
+                    status: Pending
+                    price_ngn: 530
+                    refunded: false
+                    message: Purchase pending confirmation. Do not submit another reference.
+                    mode: live
+                    simulated: false
+                failed:
+                  value:
+                    success: false
+                    tx_id: UT_example_data_001
+                    transaction_id: UT_example_data_001
+                    reference: data-order-001
+                    status: Failed
+                    price_ngn: 530
+                    refunded: true
+                    message: Data purchase failed. Wallet refunded.
+                    mode: live
+                    simulated: false
+        "400":
           description: >
-            Either the request is invalid (the body is `{ "message": "..." }`), or the carrier
-            refused the purchase (the body is a full purchase response with `success: false`
-            and `status: Failed`; `message` is the carrier's own reply when the carrier refused it).
+            Either the request is invalid (the body is `{ "message": "..." }`), or
+            the carrier refused the purchase (the body is a full purchase response
+            with `success: false` and `status: Failed`; `message` is the carrier's
+            own reply when the carrier refused it).
           content:
             application/json:
               schema:
                 oneOf:
-                  - $ref: '#/components/schemas/PurchaseResponse'
-                  - $ref: '#/components/schemas/Error'
+                  - $ref: "#/components/schemas/PurchaseResponse"
+                  - $ref: "#/components/schemas/Error"
               examples:
                 carrierRefused:
                   summary: The carrier refused the purchase
@@ -1147,31 +1427,29 @@ paths:
                     transaction_id: TX_MTN_C41D9E02
                     reference: order-2026-0001
                     message: We couldn’t complete your request at the moment. Please try again
-                    ussd_fallback: '*312*1684#'
+                    ussd_fallback: "*312*1684#"
                 invalidRequest:
                   summary: Invalid request
                   value:
                     message: plan_id is required
-        '401':
-          description: Missing, invalid or revoked API key.
+        "401":
+          &a1
+          description: Invalid request, insufficient funds, price/source conflict, or
+            unavailable catalog.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '402':
-          description: Insufficient wallet balance for the platform fee.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '409':
-          description: >
-            Either the same plan was bought for the same recipient in the last 60 seconds, or the
-            `reference` was already used for a purchase that did not succeed (the body then carries
-            `idempotent: true`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/PurchaseResponse' }
-        '429':
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Data source changed. Reload plans before purchasing
+        "402": *a1
+        "409": *a1
+        "429":
           description: Rate limit exceeded. Retry with backoff, using the same `reference`.
+        "503": *a1
       security:
         - ApiKeyAuth: []
         - BearerAuth: []
@@ -1179,46 +1457,88 @@ paths:
     post:
       operationId: purchaseDataAlias
       summary: Buy data (alias)
-      description: Identical to `POST /purchase`. Accepts `network_id` and `phone` as alternative field names.
-      tags: [Purchases]
+      description: Purchases from your business data source. OnePanel wallet requires
+        reference and quoted_price_ngn matching the current catalog amount; the
+        full plan price (including markup) is charged to your OnePanel wallet.
+        Hosted SIM purchases use the existing SIM funding and platform fee.
+        data_source is an optional expected-source guard, not a per-request
+        override. DP_ plan IDs cannot be used with hosted SIMs. Identical retries
+        keep the original order even if you subsequently change source. Pending is
+        not confirmed delivery. Never switch sources to retry an uncertain
+        purchase.
+      tags:
+        - Purchases
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PurchaseRequest'
+              $ref: "#/components/schemas/PurchaseRequest"
             example:
-              network_id: 1
-              plan_id: '1684'
-              phone: '08031234567'
-              reference: order-2026-0001
+              carrier: mtn
+              plan_id: DP_mtn_213
+              recipient: "08012345678"
+              reference: data-order-001
+              quoted_price_ngn: 530
+              data_source: onepanel
       responses:
-        '200':
-          description: >
-            The data was delivered. Also returned when you repeat a `reference` whose first
-            purchase succeeded (the body then carries `idempotent: true`).
+        "200":
+          description: "Inspect status: Success confirms delivery, Pending awaits
+            confirmation, and a OnePanel wallet Failed response confirms the wallet
+            refund. An identical retry returns the original outcome."
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/PurchaseResponse' }
-              example:
-                success: true
-                status: Success
-                tx_id: TX_MTN_8F32A1BC
-                transaction_id: TX_MTN_8F32A1BC
-                reference: order-2026-0001
-                message: 'Successfully activated 3.2GB 2-Day Plan for +234 08031234567 (Ref: 88b3fa64-621f-59b8-9a3a-5f7782cc7ee5)'
-                ussd_fallback: '*312*1684#'
-        '400':
+              schema:
+                $ref: "#/components/schemas/PurchaseResponse"
+              examples:
+                successful:
+                  value:
+                    success: true
+                    tx_id: UT_example_data_001
+                    transaction_id: UT_example_data_001
+                    reference: data-order-001
+                    status: Success
+                    price_ngn: 530
+                    refunded: false
+                    message: Data purchase successful
+                    mode: live
+                    simulated: false
+                pending:
+                  value:
+                    success: false
+                    tx_id: UT_example_data_001
+                    transaction_id: UT_example_data_001
+                    reference: data-order-001
+                    status: Pending
+                    price_ngn: 530
+                    refunded: false
+                    message: Purchase pending confirmation. Do not submit another reference.
+                    mode: live
+                    simulated: false
+                failed:
+                  value:
+                    success: false
+                    tx_id: UT_example_data_001
+                    transaction_id: UT_example_data_001
+                    reference: data-order-001
+                    status: Failed
+                    price_ngn: 530
+                    refunded: true
+                    message: Data purchase failed. Wallet refunded.
+                    mode: live
+                    simulated: false
+        "400":
           description: >
-            Either the request is invalid (the body is `{ "message": "..." }`), or the carrier
-            refused the purchase (the body is a full purchase response with `success: false`
-            and `status: Failed`; `message` is the carrier's own reply when the carrier refused it).
+            Either the request is invalid (the body is `{ "message": "..." }`), or
+            the carrier refused the purchase (the body is a full purchase response
+            with `success: false` and `status: Failed`; `message` is the carrier's
+            own reply when the carrier refused it).
           content:
             application/json:
               schema:
                 oneOf:
-                  - $ref: '#/components/schemas/PurchaseResponse'
-                  - $ref: '#/components/schemas/Error'
+                  - $ref: "#/components/schemas/PurchaseResponse"
+                  - $ref: "#/components/schemas/Error"
               examples:
                 carrierRefused:
                   summary: The carrier refused the purchase
@@ -1229,31 +1549,29 @@ paths:
                     transaction_id: TX_MTN_C41D9E02
                     reference: order-2026-0001
                     message: We couldn’t complete your request at the moment. Please try again
-                    ussd_fallback: '*312*1684#'
+                    ussd_fallback: "*312*1684#"
                 invalidRequest:
                   summary: Invalid request
                   value:
                     message: plan_id is required
-        '401':
-          description: Missing, invalid or revoked API key.
+        "401":
+          &a1
+          description: Invalid request, insufficient funds, price/source conflict, or
+            unavailable catalog.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '402':
-          description: Insufficient wallet balance for the platform fee.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '409':
-          description: >
-            Either the same plan was bought for the same recipient in the last 60 seconds, or the
-            `reference` was already used for a purchase that did not succeed (the body then carries
-            `idempotent: true`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/PurchaseResponse' }
-        '429':
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              example:
+                message: Data source changed. Reload plans before purchasing
+        "402": *a1
+        "409": *a1
+        "429":
           description: Rate limit exceeded. Retry with backoff, using the same `reference`.
+        "503": *a1
       security:
         - ApiKeyAuth: []
         - BearerAuth: []
@@ -1261,18 +1579,27 @@ paths:
     get:
       operationId: listTransactions
       summary: List transactions
-      tags: [Transactions]
+      tags:
+        - Transactions
       responses:
-        '200':
+        "200":
           description: Transactions for the authenticated business account.
           content:
             application/json:
               schema:
                 type: array
-                items: { $ref: '#/components/schemas/Transaction' }
+                items:
+                  $ref: "#/components/schemas/Transaction"
       security:
         - ApiKeyAuth: []
         - BearerAuth: []
+      parameters:
+        - in: query
+          name: reference
+          schema:
+            type: string
+          description: Filter by your original purchase reference, within your account and
+            API-key mode.
   /auth/me:
     get:
       operationId: getCurrentUser
@@ -2003,6 +2330,7 @@ components:
             - airtime
             - electricity
             - cable
+            - data
         status:
           type: string
           enum:
@@ -2199,28 +2527,116 @@ components:
         carrier: { type: string, example: mtn }
     PurchaseRequest:
       type: object
-      required: [plan_id, recipient]
-      description: Send `carrier` or `network_id`, a `plan_id` and a `recipient`.
+      required:
+        - plan_id
+        - recipient
+      description: Use a plan from your authenticated catalog. OnePanel wallet purchases
+        require reference and quoted_price_ngn in addition to plan_id, recipient and
+        carrier/network_id.
       properties:
-        carrier: { type: string, enum: [mtn, glo, airtel], description: The network. Required unless you send `network_id`., example: mtn }
-        network_id: { type: integer, description: 'Alternative to `carrier`: 1 = MTN, 2 = Glo, 3 = Airtel. 4 (9mobile) is not supported yet.', example: 1 }
-        plan_id: { type: string, description: The plan's `id` from the catalogue., example: '1684' }
-        recipient: { type: string, description: The Nigerian number that receives the data. `phone` is accepted as an alias., example: '08031234567' }
-        reference: { type: string, maxLength: 128, description: Your unique ID for this purchase. Reusing it never buys twice. `customer_reference` and `idempotency_key` are accepted aliases., example: order-2026-0001 }
-        sim_id: { type: string, description: 'Optional connected SIM to use. If omitted, a SIM with enough airtime is chosen.' }
+        carrier:
+          type: string
+          enum:
+            - mtn
+            - glo
+            - airtel
+            - 9mobile
+          description: The network. Required unless you send `network_id`.
+          example: mtn
+        network_id:
+          type: integer
+          description: 1 = MTN, 2 = Glo, 3 = Airtel, 4 = 9mobile. Availability depends on
+            the selected source; check /networks.
+          example: 1
+        plan_id:
+          type: string
+          description: Use the exact id from your current catalog. OnePanel wallet IDs start with
+            DP_ and are not interchangeable with hosted-SIM plan IDs.
+          example: DP_mtn_213
+        recipient:
+          type: string
+          description: The Nigerian number that receives the data. `phone` is accepted as
+            an alias.
+          example: "08031234567"
+        reference:
+          type: string
+          maxLength: 128
+          description: "Unique per business and mode. Required for OnePanel wallet: up to 100
+            letters, digits, underscores or hyphens. Hosted SIM references support
+            up to 128 characters. Retrying must preserve every field; changed
+            details return 409. After a definitive rejected request, use a new
+            reference for the corrected request."
+          example: order-2026-0001
+        sim_id:
+          type: string
+          description: Hosted-SIM source only. Rejected for OnePanel wallet purchases.
+        data_source:
+          type: string
+          enum:
+            - hosted_sim
+            - onepanel
+          description: Optional expected-source guard. A mismatch returns 409. Change the
+            account preference via /settings/data-source.
+        quoted_price_ngn:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+          example: 530
+          description: Required for OnePanel wallet. Copy the current plan amount in naira,
+            including markup. A mismatch returns 409 without a purchase.
     PurchaseResponse:
       type: object
       properties:
-        success: { type: boolean, example: true }
-        status: { type: string, enum: [Success, Failed], example: Success }
-        tx_id: { type: string, description: OnePanel's transaction ID., example: TX_MTN_8F32A1BC }
-        transaction_id: { type: string, description: Same as `tx_id`., example: TX_MTN_8F32A1BC }
-        reference: { type: string, nullable: true, description: The reference you sent., example: order-2026-0001 }
-        message: { type: string, description: The result. For a carrier refusal this is the carrier's own reply., example: Successfully activated 3.2GB 2-Day Plan for +234 08031234567 }
-        ussd_fallback: { type: string, description: The USSD code that buys the same plan by hand., example: '*312*1684#' }
-        idempotent: { type: boolean, description: Present and true when this is the original result of a repeated `reference`. }
-        mode: { type: string, enum: [live, test], description: Which partition this purchase belongs to. }
-        simulated: { type: boolean, description: True for sandbox purchases — no carrier call was made. }
+        success:
+          type: boolean
+          example: true
+        status:
+          type: string
+          enum:
+            - Success
+            - Failed
+            - Pending
+          example: Success
+        tx_id:
+          type: string
+          description: OnePanel's transaction ID.
+          example: TX_MTN_8F32A1BC
+        transaction_id:
+          type: string
+          description: Same as `tx_id`.
+          example: TX_MTN_8F32A1BC
+        reference:
+          type: string
+          nullable: true
+          description: The reference you sent.
+          example: order-2026-0001
+        message:
+          type: string
+          description: OnePanel purchase outcome message.
+          example: Successfully activated 3.2GB 2-Day Plan for +234 08031234567
+        ussd_fallback:
+          type: string
+          description: Present only when a hosted-SIM purchase offers a USSD fallback.
+          example: "*312*1684#"
+        idempotent:
+          type: boolean
+          description: May appear on legacy hosted-SIM replay responses. Do not depend on
+            it to identify safe retries.
+        mode:
+          type: string
+          enum:
+            - live
+            - test
+          description: Which partition this purchase belongs to.
+        simulated:
+          type: boolean
+          description: True for sandbox purchases — no carrier call was made.
+        price_ngn:
+          type: number
+          description: OnePanel wallet total wallet charge in naira, including markup.
+        refunded:
+          type: boolean
+          description: OnePanel wallet refund state.
     Transaction:
       type: object
       properties:
